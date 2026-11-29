@@ -486,69 +486,9 @@ function openReader(part) {
   $('hw-read-text').innerHTML = (all ? set.story : [set.story[part]]).map((t) => `<p>${markup(t)}</p>`).join('');
   $('hw-read-note').textContent = all && set.storyNote ? set.storyNote : '';
   $('hw-read-go').textContent = all ? 'סְגִירָה ✕' : 'קָרָאתִי – לַשְּׁאֵלָה ▶';
-  setTab(false);
+  $('hw-tip').classList.add('hidden');
   $('hw-read').classList.remove('hidden');
   $('hw-read-text').scrollTop = 0;
-}
-// ---------- הדפים מהספר – נשמרים רק במכשיר (IndexedDB), לא עולים לשום מקום ----------
-const DB = {
-  db: null,
-  open() {
-    if (this.db) return Promise.resolve(this.db);
-    return new Promise((res, rej) => {
-      const r = indexedDB.open('stanga-hw-pages', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('pages', { keyPath: 'id', autoIncrement: true });
-      r.onsuccess = () => { this.db = r.result; res(this.db); };
-      r.onerror = () => rej(r.error);
-    });
-  },
-  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('pages', mode); const out = fn(t.objectStore('pages')); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); },
-  list(set) { return this.tx('readonly', (st) => st.getAll()).then((all) => all.filter((p) => p.set === set).sort((a, b) => a.id - b.id)); },
-  add(rec) { return this.tx('readwrite', (st) => st.add(rec)); },
-  put(rec) { return this.tx('readwrite', (st) => st.put(rec)); },
-  del(id) { return this.tx('readwrite', (st) => st.delete(id)); },
-};
-// מקטינים את הצילום (וגם מסובבים אם צריך) – כדי שלא יתפוס הרבה מקום
-async function shrink(blob, rot = 0) {
-  const img = await createImageBitmap(blob);
-  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
-  const w = Math.round(img.width * k), h = Math.round(img.height * k);
-  const c = document.createElement('canvas');
-  const side = rot % 180 !== 0; c.width = side ? h : w; c.height = side ? w : h;
-  const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate((rot * Math.PI) / 180); x.drawImage(img, -w / 2, -h / 2, w, h);
-  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
-}
-let pageUrls = [];
-async function showPages() {
-  for (const u of pageUrls) URL.revokeObjectURL(u); pageUrls = [];
-  let list = [];
-  try { list = await DB.list(S.set.id); } catch (e) { $('hw-pages-list').innerHTML = '<p>אִי אֶפְשָׁר לִשְׁמֹר צִלּוּמִים בַּדַּפְדְּפָן הַזֶּה 😕</p>'; return; }
-  $('hw-pages-list').innerHTML = list.length ? '' : '<p class="hw-pages-empty">עוֹד אֵין כָּאן דַּפִּים. צַלְּמוּ אֶת דַּפֵּי הַסִּפּוּר מֵהַסֵּפֶר 👇</p>';
-  for (const pg of list) {
-    const u = URL.createObjectURL(pg.blob); pageUrls.push(u);
-    const d = document.createElement('div'); d.className = 'hw-page';
-    d.innerHTML = `<img src="${u}" alt="דף מהספר"><div class="hw-page-tools"><button type="button" data-rot="${pg.id}" title="סיבוב">⟳ סִבּוּב</button><button type="button" data-del="${pg.id}" title="מחיקה">🗑️</button></div>`;
-    $('hw-pages-list').appendChild(d);
-  }
-}
-function setTab(book) {
-  $('hw-tab-ours').classList.toggle('on', !book); $('hw-tab-book').classList.toggle('on', book);
-  $('hw-read-text').classList.toggle('hidden', book); $('hw-pages').classList.toggle('hidden', !book);
-  $('hw-tip').classList.add('hidden');
-  if (book) showPages();
-}
-function setupPages() {
-  $('hw-tab-ours').addEventListener('click', () => setTab(false));
-  $('hw-tab-book').addEventListener('click', () => setTab(true));
-  $('hw-file').addEventListener('change', async (e) => {
-    for (const f of e.target.files) { try { await DB.add({ set: S.set.id, blob: await shrink(f) }); } catch (err) { C.message('לא הצלחתי לשמור את הצילום 😕'); } }
-    e.target.value = ''; showPages();
-  });
-  $('hw-pages-list').addEventListener('click', async (e) => {
-    const r = e.target.closest('[data-rot]'), d = e.target.closest('[data-del]');
-    if (r) { const all = await DB.list(S.set.id); const pg = all.find((p) => p.id === +r.dataset.rot); pg.blob = await shrink(pg.blob, 90); await DB.put(pg); showPages(); }
-    if (d && confirm('למחוק את הדף הזה?')) { await DB.del(+d.dataset.del); showPages(); }
-  });
 }
 function closeReader() { $('hw-read').classList.add('hidden'); $('hw-tip').classList.add('hidden'); }
 const readerOpen = () => !$('hw-read').classList.contains('hidden');
@@ -569,7 +509,6 @@ function setupUI() {
   document.querySelectorAll('[data-hwtool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.hwtool)));
   $('hw-reset').addEventListener('click', () => { if (S.phase === 'play') showTask(); });
   $('hw-read-go').addEventListener('click', closeReader);
-  setupPages();
   $('hw-story').addEventListener('click', () => openReader(S.act && S.act.type === 'read' && S.phase === 'play' ? S.i : null));
   $('hw-read-text').addEventListener('click', (e) => {
     const b = e.target.closest('.hw-word'); if (!b) return;

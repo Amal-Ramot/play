@@ -204,15 +204,3 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 .hw-q.nikud { font-family: 'Noto Sans Hebrew', Rubik, sans-serif; font-size: 23px; }
 @media (max-width: 700px) { .hw-read-text { font-size: 22px; } }
 .hw-read-text .nw { white-space: nowrap; }
-.hw-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
-.hw-tabs button { flex: 1; padding: 6px 8px; font: 800 17px 'Noto Sans Hebrew', Rubik, sans-serif; background: #f1ead8; border: 2px solid var(--ink); color: #555; }
-.hw-tabs button.on { background: #ffd23f; color: var(--ink); }
-.hw-read-text.hidden, .hw-pages.hidden { display: none; }
-.hw-pages { overflow-y: auto; }
-.hw-pages-note { margin: 0 0 8px; font: 500 15px 'Noto Sans Hebrew', Rubik, sans-serif; color: #2e7d32; }
-.hw-pages-empty { font: 600 18px 'Noto Sans Hebrew', Rubik, sans-serif; color: #555; text-align: center; }
-.hw-page { margin-bottom: 12px; border: 2px solid #ccc; background: #fff; }
-.hw-page img { display: block; width: 100%; height: auto; }
-.hw-page-tools { display: flex; gap: 8px; justify-content: center; padding: 6px; background: #f6f2e6; }
-.hw-page-tools button { padding: 4px 12px; font: 700 15px 'Noto Sans Hebrew', Rubik, sans-serif; background: #fff; border: 2px solid var(--ink); }
-.hw-add { display: block; margin: 6px auto; width: max-content; padding: 10px 18px; font: 800 18px 'Noto Sans Hebrew', Rubik, sans-serif; background: #1e88e5; color: #fff; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
