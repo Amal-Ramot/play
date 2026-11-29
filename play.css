@@ -189,3 +189,18 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 .m-eq .hw-why { font: 600 16px 'Noto Sans Hebrew', Rubik, sans-serif; color: #33405f; }
 .hw-hand { position: absolute; bottom: max(118px, calc(env(safe-area-inset-bottom) + 108px)); left: 50%; transform: translateX(-50%); max-width: min(680px, calc(100% - 24px)); padding: 8px 16px; background: #fff3c4; border: 3px solid var(--ink); box-shadow: 4px 4px 0 rgba(0,0,0,.35); font: 800 22px/1.4 'Noto Sans Hebrew', Rubik, sans-serif; color: #1d2a55; text-align: center; }
 .hw-hand.hidden { display: none; }
+#hw-read { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 25, .35); padding: 12px; }
+#hw-read.hidden { display: none; }
+.hw-read-box { position: relative; width: min(760px, 100%); max-height: calc(100% - 20px); display: flex; flex-direction: column; padding: 16px 22px 18px; background: #fffdf3; border: 3px solid var(--ink); box-shadow: 6px 6px 0 rgba(0,0,0,.4); }
+.hw-read-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 800 22px 'Noto Sans Hebrew', Rubik, sans-serif; color: #e65100; border-bottom: 2px dashed #e0c9a6; padding-bottom: 6px; margin-bottom: 8px; }
+.hw-read-head span { font-size: 15px; color: #666; }
+.hw-read-text { overflow-y: auto; font: 500 27px/2.05 'Noto Sans Hebrew', Rubik, sans-serif; color: #141b33; }
+.hw-read-text p { margin: 0 0 10px; }
+.hw-word { font: inherit; padding: 0 4px; margin: 0 1px; background: #fff3c4; border: 0; border-bottom: 3px dotted #e65100; color: #7a3b00; cursor: pointer; border-radius: 4px; }
+.hw-tip { margin-top: 8px; padding: 8px 12px; background: #e8f4ff; border: 2px solid #1e88e5; border-radius: 10px; font: 700 21px/1.6 'Noto Sans Hebrew', Rubik, sans-serif; color: #0d47a1; }
+.hw-tip.hidden { display: none; }
+.hw-read-note { margin: 8px 0 0; font: 500 14px 'Noto Sans Hebrew', Rubik, sans-serif; color: #777; }
+.hw-read-go { position: static; transform: none; margin: 12px auto 0; display: block; font-size: 22px; padding: 10px 26px; }
+.hw-q.nikud { font-family: 'Noto Sans Hebrew', Rubik, sans-serif; font-size: 23px; }
+@media (max-width: 700px) { .hw-read-text { font-size: 22px; } }
+.hw-read-text .nw { white-space: nowrap; }

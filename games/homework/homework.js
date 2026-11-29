@@ -25,8 +25,8 @@ export const HOMEWORK = {
     if (!built) { setupUI(); built = true; }
     toMenu();
   },
-  exit() { clearScene(); S.phase = 'menu'; for (const id of ['hw-menu', 'hw-acts', 'hw-hud', 'hw-over']) $(id).classList.add('hidden'); },
-  canMove: () => S.phase === 'play' && S.act && S.act.type !== 'borrow',
+  exit() { closeReader(); clearScene(); S.phase = 'menu'; for (const id of ['hw-menu', 'hw-acts', 'hw-hud', 'hw-over']) $(id).classList.add('hidden'); },
+  canMove: () => S.phase === 'play' && S.act && S.act.type !== 'borrow' && !readerOpen(),
   onTap, onAction, update, camera,
 };
 
@@ -459,8 +459,41 @@ function undoJump() {
   $('hw-sum').textContent = `קפצנו: ${scene.pos - scene.ab[1]}`;
 }
 
-// =====================================================================
-// ממשק
+// ---------- read: קוראים חלק מהסיפור, ואז עונים על שאלה קטנה בחצר ----------
+const qOf = (act, i) => ({ list: [act.qs[i]] });
+ENGINES.read = {
+  count: (act) => act.qs.length,
+  build(act, i) {
+    ENGINES.choose.build(qOf(act, i), 0);
+    openReader(i);
+    return { q: act.qs[i].q, big: '', nikud: true };
+  },
+  tap: (e) => carryTap(e),
+  action: carryAction,
+  check: (act, i) => ENGINES.choose.check(qOf(act, i), 0),
+  eq: (act, i) => ENGINES.choose.eq(qOf(act, i), 0),
+};
+
+// ---------- חלון הקריאה ----------
+// [[מילה|פירוש]] הופך לכפתור: לוחצים ורואים מה המילה אומרת
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// אותיות שצמודות למילה (וְ, מֵהַ...) נשארות איתה באותה שורה
+function markup(t) { return esc(t).replace(/([^\s\[]*)\[\[([^|\]]+)\|([^\]]+)\]\]([^\s\[]*)/g, (_, pre, w, m, post) => `<span class="nw">${pre}<button type="button" class="hw-word" data-m="${m}">${w}</button>${post}</span>`); }
+function openReader(part) {
+  const set = S.set, all = part == null;
+  $('hw-read-title').textContent = set.storyTitle || set.title;
+  $('hw-read-part').textContent = all ? 'כָּל הַסִּפּוּר' : `חֵלֶק ${part + 1} מִתּוֹךְ ${set.story.length}`;
+  $('hw-read-text').innerHTML = (all ? set.story : [set.story[part]]).map((t) => `<p>${markup(t)}</p>`).join('');
+  $('hw-read-note').textContent = all && set.storyNote ? set.storyNote : '';
+  $('hw-read-go').textContent = all ? 'סְגִירָה ✕' : 'קָרָאתִי – לַשְּׁאֵלָה ▶';
+  $('hw-tip').classList.add('hidden');
+  $('hw-read').classList.remove('hidden');
+  $('hw-read-text').scrollTop = 0;
+}
+function closeReader() { $('hw-read').classList.add('hidden'); $('hw-tip').classList.add('hidden'); }
+const readerOpen = () => !$('hw-read').classList.contains('hidden');
+
+
 // =====================================================================
 function setupUI() {
   $('hw-back').addEventListener('click', () => C.exitGame());
@@ -475,6 +508,13 @@ function setupUI() {
   $('hw-undo').addEventListener('click', undoJump);
   document.querySelectorAll('[data-hwtool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.hwtool)));
   $('hw-reset').addEventListener('click', () => { if (S.phase === 'play') showTask(); });
+  $('hw-read-go').addEventListener('click', closeReader);
+  $('hw-story').addEventListener('click', () => openReader(S.act && S.act.type === 'read' && S.phase === 'play' ? S.i : null));
+  $('hw-read-text').addEventListener('click', (e) => {
+    const b = e.target.closest('.hw-word'); if (!b) return;
+    $('hw-tip').textContent = `${b.textContent} = ${b.dataset.m}`;
+    $('hw-tip').classList.remove('hidden');
+  });
 }
 const bestOf = () => store.get('best', {});
 function toMenu() {
@@ -489,6 +529,7 @@ function toMenu() {
   $('hw-sets').querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { C.SFX.initAudio(); openSet(SETS[+b.dataset.set]); }));
 }
 function openSet(set) {
+  closeReader();
   clearScene(); S.set = set; S.phase = 'acts';
   for (const id of ['hw-menu', 'hw-hud', 'hw-over']) $(id).classList.add('hidden');
   $('hw-acts').classList.remove('hidden');
@@ -510,6 +551,7 @@ function showTools(kind) {
   if (kind === 'borrow') setTool('remove');
 }
 function showTask() {
+  closeReader();
   clearScene();
   scene = { objs: [] };
   held = null;
@@ -518,6 +560,8 @@ function showTask() {
   const r = ENGINES[S.act.type].build(S.act, S.i);
   $('hw-count').textContent = `${S.i + 1}/${S.n}`;
   $('hw-q').textContent = r.q;
+  $('hw-q').classList.toggle('nikud', !!r.nikud);
+  $('hw-story').classList.toggle('hidden', !S.set.story);
   $('hw-big').textContent = r.big || '';
   $('hw-big').classList.toggle('hidden', !r.big);
   $('hw-eq').classList.add('hidden');
@@ -526,6 +570,7 @@ function showTask() {
   $('hw-help').textContent = {
     sort: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על אזור – מניחה אותו שם',
     match: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על עיגול – מניחה אותו שם · אפשר להזיז',
+    read: 'קוראים את החלק, ואז סוחבים את התשובה הנכונה לארגז · 📖 – לקרוא שוב',
     choose: 'לוחצים על תשובה – הדמות לוקחת אותה · לוחצים על הארגז – מניחה אותה שם',
     odd: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על הארגז – מניחה אותו שם',
     cards: 'לוחצים על כרטיס – לוקחים · לוחצים על עיגול – מניחים · אפשר להחליף',
@@ -569,6 +614,7 @@ function next() {
 
 // ---------- קלט ומצלמה ----------
 function onTap(e) {
+  if (readerOpen()) return true;
   if (S.phase !== 'play' || !scene) return S.phase !== 'menu';
   return ENGINES[S.act.type].tap(e) || false;
 }
