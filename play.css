@@ -186,3 +186,6 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 .m-eq .hw-small { font-size: 24px; opacity: .85; }
 .m-eq .hw-path { font-size: 18px; color: #ad1457; }
 @media (max-width: 700px) { .hw-tools button { min-width: 50px; font-size: 18px; padding: 6px 8px; } .hw-q { font-size: 16px; } }
+.m-eq .hw-why { font: 600 16px 'Noto Sans Hebrew', Rubik, sans-serif; color: #33405f; }
+.hw-hand { position: absolute; bottom: max(118px, calc(env(safe-area-inset-bottom) + 108px)); left: 50%; transform: translateX(-50%); max-width: min(680px, calc(100% - 24px)); padding: 8px 16px; background: #fff3c4; border: 3px solid var(--ink); box-shadow: 4px 4px 0 rgba(0,0,0,.35); font: 800 22px/1.4 'Noto Sans Hebrew', Rubik, sans-serif; color: #1d2a55; text-align: center; }
+.hw-hand.hidden { display: none; }

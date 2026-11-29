@@ -40,6 +40,7 @@ function tex(lines, { w = 512, h = 256, bg = '#fffdf3', fg = '#1c2540', border =
   x.fillStyle = bg; x.fillRect(0, 0, w, h);
   if (border) { x.strokeStyle = border; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); }
   x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = dir;
+  if (arguments[1] && arguments[1].wrap) { wrapText(x, [].concat(lines)[0], w, h, size, fg); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
   const L = [].concat(lines);
   L.forEach((t, i) => {
     const s = i === 0 ? size : size * 0.62;
@@ -48,6 +49,21 @@ function tex(lines, { w = 512, h = 256, bg = '#fffdf3', fg = '#1c2540', border =
     x.fillText(t, w / 2, h / 2 + (i - (L.length - 1) / 2) * size * 0.95);
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+// טקסט ארוך בעברית: שוברים לשורות ומקטינים עד שנכנס
+function wrapText(x, text, w, h, size, fg) {
+  x.direction = 'rtl'; x.fillStyle = fg;
+  for (let s = size; s >= 22; s -= 3) {
+    x.font = `800 ${s}px "Noto Sans Hebrew", Rubik, sans-serif`;
+    const words = String(text).split(' '), lines = [];
+    let cur = '';
+    for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width > w - 44 && cur) { lines.push(cur); cur = wd; } else cur = t; }
+    if (cur) lines.push(cur);
+    if (lines.length * s * 1.22 <= h - 30) {
+      lines.forEach((l, i) => x.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * s * 1.22));
+      return;
+    }
+  }
 }
 // שלט שאפשר לסחוב: לוח מוטה כלפי המצלמה
 function board(lines, opts = {}) {
@@ -73,8 +89,9 @@ function zone(label, color, x, z, r = 1.35) {
   const fill = new THREE.Mesh(new THREE.CircleGeometry(r - 0.12, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.16 }));
   fill.rotation.x = -Math.PI / 2; fill.position.y = 0.025; g.add(fill);
   if (label) {
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshStandardMaterial({ map: tex(label, { w: 640, h: 160, size: 74, dir: 'rtl', bg: '#fff3c4', border: color }), roughness: 0.8 }));
-    s.position.set(0, 0.9, -r - 0.05); s.rotation.x = -0.35; g.add(s);
+    const long = String(label).length > 14;
+    const sw = r < 1 ? 1.85 : 2.3; const s = new THREE.Mesh(new THREE.PlaneGeometry(long ? sw : Math.min(2.2, sw), long ? 0.8 : 0.55), new THREE.MeshStandardMaterial({ map: long ? tex(label, { w: 720, h: 250, size: 62, wrap: true, bg: '#fff3c4', border: color }) : tex(label, { w: 640, h: 160, size: 74, dir: 'rtl', bg: '#fff3c4', border: color }), roughness: 0.8 }));
+    s.position.set(0, long ? 1.0 : 0.9, -r - 0.05); s.rotation.x = -0.35; g.add(s);
     g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 6), M('#666'), 0, 0.32, -r - 0.1));
   }
   g.position.set(x, 0, z);
@@ -102,15 +119,21 @@ function carryBuild(cards, zones) {
   // cards: [{lines, data}], zones: [{key,label,color,x,z,cap}]
   scene.cards = [];
   scene.zones = zones.map((zd) => { const g = add(zone(zd.label, zd.color, zd.x, zd.z, zd.r || 1.35)); g.traverse((o) => { o.userData.zone = zd; }); zd.group = g; zd.items = []; return zd; });
-  const n = cards.length, gap = Math.min(1.55, 9 / n);
+  const n = cards.length, cw = (cards[0] && cards[0].opts && cards[0].opts.bw) || 1.25;
+  const perRow = Math.max(1, Math.min(n, Math.floor(10.6 / (cw + 0.15)))), rows = Math.ceil(n / perRow);
   cards.forEach((cd, i) => {
     const b = add(board(cd.lines, cd.opts));
-    b.userData.card = cd; cd.group = b; cd.home = new THREE.Vector3((i - (n - 1) / 2) * gap, 0, -4.1);
+    const r = Math.floor(i / perRow), inRow = r < rows - 1 ? perRow : n - perRow * (rows - 1), j = i % perRow;
+    const gap = Math.min(cw + 0.15, 10.6 / inRow);
+    b.userData.card = cd; cd.group = b; cd.home = new THREE.Vector3((j - (inRow - 1) / 2) * gap, 0, rows > 1 ? -4.5 + r * 1.12 : -4.1);
     b.position.copy(cd.home); cd.zone = null;
     scene.cards.push(cd);
   });
 }
 function carryLayout(zd) {
+  // שלט רחב בעיגול צר (למשל בסידור אירועים) – מקטינים קצת שלא יעלה על השכן
+  const bw = (zd.items[0] && zd.items[0].opts && zd.items[0].opts.bw) || 1.25;
+  zd.items.forEach((cd) => cd.group.scale.setScalar(zd.gap && bw > zd.gap - 0.1 ? (zd.gap - 0.12) / bw : 1));
   zd.items.forEach((cd, i) => { const cols = 2; cd.group.position.set(zd.x + ((i % cols) - (Math.min(zd.items.length, cols) - 1) / 2) * 1.3, 0, zd.z - 0.45 + Math.floor(i / cols) * 0.75); });
 }
 function carryTap(e) {
@@ -121,7 +144,7 @@ function carryTap(e) {
     C.walkTo(hitCard.position.clone().add(new THREE.Vector3(0, 0, 0.9)), () => {
       if (held) return;
       if (cd.zone) { cd.zone.items.splice(cd.zone.items.indexOf(cd), 1); carryLayout(cd.zone); cd.zone = null; }
-      held = cd; C.SFX.sfxKick(0.2); C.kid.play('lob');
+      held = cd; cd.group.scale.setScalar(1); C.SFX.sfxKick(0.2); C.kid.play('lob');
     });
     return true;
   }
@@ -150,7 +173,7 @@ function carryAction() {
 ENGINES.sort = {
   count: () => 1,
   build(act) {
-    carryBuild(act.items.map(([a, b]) => ({ lines: minus(a, b), a, b, want: act.rule(a, b) })),
+    carryBuild(act.items.map((it) => (Array.isArray(it) ? { lines: minus(it[0], it[1]), a: it[0], b: it[1], want: act.rule(it[0], it[1]) } : { lines: it.t, t: it.t, want: it.z, opts: TXT })),
       [{ key: 0, label: act.zones[0], color: '#43a047', x: -3.1, z: -0.7 }, { key: 1, label: act.zones[1], color: '#e53935', x: 3.1, z: -0.7 }]);
     return { q: act.q, big: '' };
   },
@@ -160,11 +183,68 @@ ENGINES.sort = {
     const left = scene.cards.filter((c) => !c.zone).length;
     if (left) return `עוד ${left} שלטים לא במקום 🙂`;
     const wrong = scene.cards.filter((c) => c.zone.key !== c.want);
-    if (wrong.length) { for (const c of wrong) setBoard(c.group, [minus(c.a, c.b), '🤔'], { bg: '#ffe0e0' }); return `${wrong.length} שלטים לא באזור הנכון (סימנתי אותם באדום). חשבו שוב – בערך!`; }
-    for (const c of scene.cards) { setBoard(c.group, [minus(c.a, c.b), `= ${c.a - c.b}`], { bg: '#e7f8ec' }); C.SFX.sfxBounce(0.4); await wait(0.25); }
+    if (wrong.length) { for (const c of wrong) setBoard(c.group, c.t ? c.t : [minus(c.a, c.b), '🤔'], { bg: '#ffe0e0' }); return `${wrong.length} שלטים לא באזור הנכון (סימנתי אותם באדום). ${c0(wrong).t ? 'חשבו שוב על הסיפור 🧐' : 'חשבו שוב – בערך!'}`; }
+    for (const c of scene.cards) { setBoard(c.group, c.t ? c.t : [minus(c.a, c.b), `= ${c.a - c.b}`], { bg: '#e7f8ec' }); C.SFX.sfxBounce(0.4); await wait(0.25); }
     return null;
   },
-  eq: () => ({ html: '<div dir="rtl" class="hw-small">בדקנו – כל ההערכות נכונות! 👏</div>', text: 'כל ההערכות נכונות' }),
+  eq: (act) => ({ html: `<div dir="rtl" class="hw-small">${act.done || 'בדקנו – כל ההערכות נכונות! 👏'}</div>`, text: 'הכול במקום!' }),
+};
+const c0 = (a) => a[0];
+const TXT = { bw: 2.3, bh: 0.95, w: 760, h: 310, size: 70, wrap: true };
+
+// ---------- match: כל שלט לעיגול שלו (מילה ← פירוש, או אירוע ← מספר בסדר) ----------
+function gridZones(labels, color) {
+  // עיגולים בשורה אחת, מתחת לשלטים
+  const n = labels.length, gap = Math.min(2.0, 11.6 / n);
+  return labels.map((label, i) => ({ key: i, label, color, x: (i - (n - 1) / 2) * gap, z: -0.9, cap: 1, r: Math.min(0.85, gap * 0.44), gap }));
+}
+ENGINES.match = {
+  count: () => 1,
+  build(act) {
+    const zl = act.order ? act.items.map((_, i) => String(i + 1)) : act.items.map((p) => p[1]);
+    const cards = act.items.map((p, i) => ({ lines: p[0], t: p[0], want: i, opts: act.order ? TXT : { bw: 1.7, bh: 0.66, w: 600, h: 240, size: 92, wrap: true } }));
+    // הסדר על השטיח מעורבב
+    for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+    const zs = gridZones(zl, act.order ? '#1e88e5' : '#8e24aa');
+    // בסדר הפעולות – הימני הוא 1 (קוראים מימין לשמאל)
+    if (act.order) zs.forEach((z) => { z.x = -z.x; });
+    carryBuild(cards, zs);
+    return { q: act.q, big: '' };
+  },
+  tap: carryTap, action: carryAction,
+  async check() {
+    if (held) return 'קודם הניחו את השלט שבידיים 🙂';
+    const left = scene.cards.filter((c) => !c.zone).length;
+    if (left) return `עוד ${left} שלטים לא במקום 🙂`;
+    const wrong = scene.cards.filter((c) => c.zone.key !== c.want);
+    if (wrong.length) { for (const c of wrong) setBoard(c.group, c.t, { bg: '#ffe0e0' }); for (const c of scene.cards.filter((d) => !wrong.includes(d))) setBoard(c.group, c.t, { bg: '#e7f8ec' }); return `${wrong.length} שלטים לא במקום הנכון – סימנתי אותם באדום. נסו להזיז אותם 🧐`; }
+    for (const c of scene.cards) { setBoard(c.group, c.t, { bg: '#e7f8ec' }); C.SFX.sfxBounce(0.4); await wait(0.2); }
+    return null;
+  },
+  eq: (act) => ({ html: `<div dir="rtl" class="hw-small">${act.done || 'הכול במקום! 👏'}</div>`, text: 'הכול במקום!' }),
+};
+
+// ---------- choose: שאלה, ותשובות על שלטים – סוחבים את הנכונה לארגז ----------
+ENGINES.choose = {
+  count: (act) => act.list.length,
+  build(act, i) {
+    const qq = act.list[i];
+    const cards = qq.a.map((t, j) => ({ lines: t, t, ok: j === 0, opts: TXT }));
+    for (let k = cards.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cards[k], cards[j]] = [cards[j], cards[k]]; }
+    carryBuild(cards, [{ key: 'ans', label: 'התשובה שלי', color: '#43a047', x: 0, z: -0.5, cap: 1, r: 1.25 }]);
+    return { q: qq.q, big: '' };
+  },
+  tap: carryTap, action: carryAction,
+  async check(act, i) {
+    if (held) return 'קודם הניחו את השלט שבידיים 🙂';
+    const z = scene.zones[0];
+    if (!z.items.length) return 'סחבו לארגז את התשובה שנראית לכם נכונה 🙂';
+    const c = z.items[0];
+    if (!c.ok) { setBoard(c.group, c.t, { bg: '#ffe0e0' }); return `לא בדיוק... ${act.list[i].hint || 'חזרו לסיפור ונסו תשובה אחרת 🧐'}`; }
+    setBoard(c.group, c.t, { bg: '#e7f8ec' });
+    return null;
+  },
+  eq: (act, i) => ({ html: `<div dir="rtl" class="hw-small">✔ ${act.list[i].a[0]}</div>${act.list[i].why ? `<div dir="rtl" class="hw-why">${act.list[i].why}</div>` : ''}`, text: 'נכון!' }),
 };
 
 ENGINES.odd = {
@@ -445,6 +525,8 @@ function showTask() {
   $('hw-next').classList.add('hidden');
   $('hw-help').textContent = {
     sort: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על אזור – מניחה אותו שם',
+    match: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על עיגול – מניחה אותו שם · אפשר להזיז',
+    choose: 'לוחצים על תשובה – הדמות לוקחת אותה · לוחצים על הארגז – מניחה אותה שם',
     odd: 'לוחצים על שלט – הדמות לוקחת אותו · לוחצים על הארגז – מניחה אותו שם',
     cards: 'לוחצים על כרטיס – לוקחים · לוחצים על עיגול – מניחים · אפשר להחליף',
     borrow: 'בחרו כלי: 🗑️ מורידים קובייה, או ✂️ פורטים קובייה גדולה ל-10 קטנות',
@@ -456,7 +538,7 @@ async function doCheck() {
   if (S.phase !== 'play') return;
   const err = await ENGINES[S.act.type].check(S.act, S.i);
   if (err) {
-    if (!/^קודם|^עוד \d+ שלטים|^צריך כרטיס|^סחבו/.test(err)) S.mistakes++;
+    if (!/^קודם|^עוד \d+ שלטים|^צריך כרטיס|^סחבו|^עוד לא הגענו/.test(err)) S.mistakes++;
     C.SFX.sfxBuzz(); C.kid.play('sad'); C.message(err, 4200);
     return;
   }
@@ -491,7 +573,11 @@ function onTap(e) {
   return ENGINES[S.act.type].tap(e) || false;
 }
 function onAction() { if (S.phase === 'play' && scene) ENGINES[S.act.type].action(); }
+let shownHand = null;
 function update(dt) {
+  // מה שבידיים – כתוב גדול בתחתית המסך, כדי שיהיה קל לקרוא
+  const hand = held && held.t ? held.t : null;
+  if (hand !== shownHand) { shownHand = hand; $('hw-hand').textContent = hand ? `בידיים: ${hand}` : ''; $('hw-hand').classList.toggle('hidden', !hand); }
   if (held) held.group.position.lerp(new THREE.Vector3(C.kid.pos.x, 1.45, C.kid.pos.z), Math.min(1, dt * 14));
 }
 function camera(core, vt, aspect) {
@@ -504,7 +590,7 @@ function camera(core, vt, aspect) {
   }
   // כרטיס המשימה מכסה את החלק העליון של המסך – מכוונים כך שהכול יופיע מתחתיו
   const tilt = THREE.MathUtils.degToRad(S.act.type === 'borrow' ? 62 : 52);
-  const look = new THREE.Vector3(0, 0, S.act.type === 'borrow' ? -3.3 : -2.6);
+  const look = new THREE.Vector3(0, 0, S.act.type === 'borrow' ? -3.3 : S.act.type === 'match' || S.act.type === 'choose' || (S.act.type === 'sort' && !Array.isArray(S.act.items[0])) ? -2.7 : -2.6);
   const dist = Math.max(6.4 / (vt * aspect), 4.8 * Math.sin(tilt) / vt);
   return { pos: look.clone().add(new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(dist)), look, speed: 2.5 };
 }
