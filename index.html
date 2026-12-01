@@ -36,6 +36,8 @@
     "./games/words/scenes.js": "./games/words/scenes.js?v=__V__",
     "./games/math/math.js": "./games/math/math.js?v=__V__",
     "./games/english/english.js": "./games/english/english.js?v=__V__",
+    "./games/english/vocab.js": "./games/english/vocab.js?v=__V__",
+    "./games/english/book.js": "./games/english/book.js?v=__V__",
     "./games/homework/homework.js": "./games/homework/homework.js?v=__V__",
     "./games/homework/sets.js": "./games/homework/sets.js?v=__V__"
   }
@@ -269,7 +271,8 @@
     <p id="e-desc-a" class="m-hint">מופיעה מילה באנגלית – <b>BALL</b>, <b>RED</b> או <b>THREE</b> – ומביאים לארגז את מה שהיא אומרת. לא בטוחים? 💡 מראה תמונה.</p>
     <p id="e-desc-c" class="m-hint hidden">מופיע משפט קצר באנגלית, רק עם מילים מהאותיות שלמדתם: <b dir="ltr">a b d e g i n t</b><br>למשל <b dir="ltr">An egg in a bag.</b> – ועושים בדיוק מה שכתוב. בלי תמונות!</p>
     <div class="m-modes one">
-      <button id="e-start" type="button" class="m-mode"><span class="em">🔤</span><b dir="ltr">Let's play!</b><small>8 משימות באנגלית</small><span id="e-best" class="best"></span></button>
+      <button id="e-vocab" type="button" class="m-mode"><span class="em">📚🔊</span><b>אוצר מילים מהספר</b><small>Get Ready עד Unit 2 · לומדים, שומעים, קוראים וזוכרים</small></button>
+      <button id="e-start" type="button" class="m-mode"><span class="em">🔤</span><b>משפטים קצרים</b><small>רק מהאותיות a b d e g i n t</small><span id="e-best" class="best"></span></button>
     </div>
     <button id="e-back" class="link back" type="button">🏠 חזרה לחצר</button>
   </div>
@@ -292,6 +295,55 @@
     <button id="e-on" type="button">ON</button>
     <button id="e-under" type="button">UNDER</button>
     <button id="e-cancel" class="link" type="button">✕</button>
+  </div>
+</div>
+
+<!-- אוצר מילים מהספר -->
+<div id="v-menu" class="screen hidden">
+  <div class="panel win menu-win v-menu-win">
+    <h1 class="logo small"><span class="l1">אוצר מילים</span><span class="l2">מהספר 📚</span></h1>
+    <p class="tagline">בחרי חלק: קודם לומדים את המילים עם קול 🔊, ואז משחקים בחצר.</p>
+    <button id="v-review" type="button" class="m-mode v-review"><span class="em">🧠</span><b>חזרה על המילים הקשות</b><small></small></button>
+    <div id="v-parts" class="v-parts"></div>
+    <button id="v-back" class="link back" type="button">◀ חזרה</button>
+  </div>
+</div>
+
+<div id="v-learn" class="screen hidden">
+  <div class="panel win v-learn-win">
+    <div class="v-l-top"><span id="v-l-part" dir="ltr"></span><span id="v-l-count"></span></div>
+    <canvas id="v-l-pic" width="420" height="300"></canvas>
+    <div id="v-l-word" class="v-l-word" dir="ltr"></div>
+    <div id="v-l-he" class="v-l-he"></div>
+    <div class="v-l-sound"><button id="v-l-say" type="button">🔊 שׁוֹמְעִים</button><button id="v-l-slow" type="button">🐢 לְאַט</button></div>
+    <div class="v-l-nav"><button id="v-l-prev" type="button">◀</button><button id="v-l-next" class="big" type="button">הַבָּא ▶</button></div>
+    <button id="v-l-play" class="link" type="button">🎮 לְדַלֵּג לַמִּשְׂחָק</button>
+    <button id="v-l-menu" class="link" type="button">לְכָל הַחֲלָקִים</button>
+  </div>
+</div>
+
+<div id="v-hud" class="hidden">
+  <div class="m-card v-card">
+    <div class="m-top"><span id="v-count" class="m-count">1/10</span><button id="v-home" class="m-home" type="button" title="לתפריט">☰</button></div>
+    <div id="v-kind" class="v-kind"></div>
+    <div class="v-row"><div id="v-big" class="v-big" dir="ltr"></div><canvas id="v-pic" class="v-pic hidden" width="300" height="200"></canvas>
+      <span id="v-sounds" class="v-sounds"><button id="v-say" type="button">🔊</button><button id="v-slow" type="button">🐢</button></span></div>
+    <div id="v-res" class="v-res hidden"></div>
+  </div>
+  <div class="m-help">לוֹחֲצִים עַל שֶׁלֶט – הַדְּמוּת לוֹקַחַת אוֹתוֹ · לוֹחֲצִים עַל הָעִגּוּל הַיָּרֹק – שָׂמָה אוֹתוֹ שָׁם</div>
+  <button id="v-done" class="m-btn" type="button">בָּדְקוּ ✓</button>
+  <button id="v-next" class="m-btn hidden" type="button">הַבָּא ▶</button>
+</div>
+
+<div id="v-over" class="screen hidden">
+  <div class="panel win over-win">
+    <h3 dir="ltr">Well done! 🎉</h3>
+    <div id="v-over-stars" class="over-stars"></div>
+    <p id="v-over-sub" class="over-sub"></p>
+    <p id="v-over-weak" class="v-over-weak"></p>
+    <button id="v-again" class="big" type="button">עוֹד סִבּוּב ▶</button>
+    <button id="v-learn-again" class="link" type="button">📚 לִלְמֹד שׁוּב אֶת הַמִּלִּים</button>
+    <button id="v-other" class="link" type="button">לְכָל הַחֲלָקִים</button>
   </div>
 </div>
 

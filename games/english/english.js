@@ -6,6 +6,7 @@
 // בסוף כל משימה רואים את התרגום לעברית.
 import * as THREE from 'three';
 import { Player, KIDS } from '../../js/player.js';
+import { VOCAB } from './vocab.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const store = {
@@ -26,15 +27,19 @@ let pendingTable = null; // מחכים לבחירה ON / UNDER
 export const ENGLISH = {
   id: 'english', title: 'Learning English', emoji: '🔤', color: '#1e88e5',
   station: { x: 7, z: 1.2 },
-  desc: 'לומדים אנגלית בעשייה – משפטים קצרים (כיתה ג׳)',
+  desc: 'אוצר מילים מהספר (עם קול) ומשפטים קצרים',
   enter(core) {
     C = core;
-    if (!built) { setupUI(); built = true; }
+    if (!built) { setupUI(); VOCAB.setup(core); built = true; }
     toMenu();
   },
-  exit() { clearScene(); S.phase = 'menu'; for (const id of ['e-menu', 'e-hud', 'e-over', 'e-choose']) $(id).classList.add('hidden'); },
-  canMove: () => S.phase === 'play' && !pendingTable,
-  onTap, onAction, update, camera,
+  exit() { VOCAB.close(); clearScene(); S.phase = 'menu'; for (const id of ['e-menu', 'e-hud', 'e-over', 'e-choose']) $(id).classList.add('hidden'); },
+  // כשמצב "אוצר מילים" פעיל – הוא מטפל בהכול
+  canMove: () => (VOCAB.active ? VOCAB.canMove() : S.phase === 'play' && !pendingTable),
+  onTap: (e) => (VOCAB.active ? VOCAB.onTap(e) : onTap(e)),
+  onAction: () => (VOCAB.active ? VOCAB.onAction() : onAction()),
+  update: (dt) => (VOCAB.active ? VOCAB.update(dt) : update(dt)),
+  camera: (core, vt, aspect) => (VOCAB.active ? VOCAB.camera(core, vt, aspect) : camera(core, vt, aspect)),
 };
 
 // ---------- המילים ----------
@@ -442,6 +447,7 @@ async function success() {
 
 // ---------- ממשק ----------
 function setupUI() {
+  $('e-vocab').addEventListener('click', () => { C.SFX.initAudio(); $('e-menu').classList.add('hidden'); VOCAB.open(); });
   document.querySelectorAll('[data-egrade]').forEach((b) => b.addEventListener('click', () => { S.grade = b.dataset.egrade; store.set('grade', S.grade); toMenu(); C.SFX.initAudio(); C.SFX.sfxKick(0.2); }));
   $('e-start').addEventListener('click', () => { C.SFX.initAudio(); startRound(); });
   $('e-back').addEventListener('click', () => C.exitGame());
@@ -456,6 +462,7 @@ function setupUI() {
   $('e-cancel').addEventListener('click', () => { pendingTable = null; $('e-choose').classList.add('hidden'); });
 }
 function toMenu() {
+  VOCAB.close();
   clearScene(); S.phase = 'menu';
   $('e-menu').classList.remove('hidden'); $('e-hud').classList.add('hidden'); $('e-over').classList.add('hidden');
   document.querySelectorAll('[data-egrade]').forEach((x) => x.classList.toggle('on', x.dataset.egrade === S.grade));
