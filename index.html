@@ -34,8 +34,8 @@
     "./games/words/stories-a.js": "./games/words/stories-a.js?v=__V__",
     "./games/words/theater.js": "./games/words/theater.js?v=__V__",
     "./games/words/scenes.js": "./games/words/scenes.js?v=__V__",
-    "./games/words/quiz.js": "./games/words/quiz.js?v=__V__",
-    "./games/words/questions.js": "./games/words/questions.js?v=__V__",
+    "./games/words/reading.js": "./games/words/reading.js?v=__V__",
+    "./games/words/reading-stories.js": "./games/words/reading-stories.js?v=__V__",
     "./games/math/math.js": "./games/math/math.js?v=__V__",
     "./games/english/english.js": "./games/english/english.js?v=__V__",
     "./games/english/vocab.js": "./games/english/vocab.js?v=__V__",
@@ -90,7 +90,12 @@
 <div id="w-menu" class="screen hidden">
   <div class="panel win menu-win">
     <h1 class="logo small"><span class="l1">קוראים</span><span class="l2">בהנאה!</span></h1>
-    <p class="tagline">הסיפור פרוס על המגרש, אבל חסרות בו מילים.<br>רצים למחסן המילים, לוקחים מילה ומניחים אותה במקום הנכון!</p>
+    <div class="seg w-modes">
+      <button data-wmode="fill" type="button">✏️ משלימים מילים</button>
+      <button data-wmode="read" type="button">📖 קוראים ועונים</button>
+    </div>
+    <p id="w-tag-fill" class="tagline">הסיפור פרוס על המגרש, אבל חסרות בו מילים.<br>רצים למחסן המילים, לוקחים מילה ומניחים אותה במקום הנכון!</p>
+    <p id="w-tag-read" class="tagline hidden">קוראים סיפור בשקט, ואז עונים על שאלות.<br>בוחרים את התשובה הנכונה – כמו בשאלון אמריקאי.</p>
     <div class="row grade-row">
       <label>כיתה</label>
       <div class="seg">
@@ -102,6 +107,14 @@
     <div id="stories" class="stories"></div>
     <button id="w-rules-btn" class="link" type="button">איך משחקים?</button>
     <button id="w-back" class="link back" type="button">🏠 חזרה לחצר</button>
+  </div>
+</div>
+
+<!-- קריאה חופשית + שאלון -->
+<div id="r-screen" class="screen hidden">
+  <div class="panel win r-win">
+    <div class="r-head"><b id="r-title"></b><span id="r-stage"></span><button id="r-close" type="button" class="m-home" title="לכל הסיפורים">☰</button></div>
+    <div id="r-body" class="r-body"></div>
   </div>
 </div>
 
@@ -140,17 +153,6 @@
 </div>
 
 <!-- סיום סיפור -->
-<div id="q-hud" class="hidden">
-  <div class="m-card q-card">
-    <div class="m-top"><span class="m-count">❓ שאלות על הסיפור · <span id="q-count">1/3</span></span><button id="q-home" class="m-home" type="button" title="לתפריט">☰</button></div>
-    <div id="q-text" class="m-text q-text"></div>
-    <div id="q-res" class="q-res hidden"></div>
-  </div>
-  <div class="m-help">לוחצים על תשובה – הדמות לוקחת אותה · לוחצים על העיגול הירוק – מניחה אותה שם</div>
-  <button id="q-done" class="m-btn" type="button">בדקו ✓</button>
-  <button id="q-next" class="m-btn hidden" type="button">לשאלה הבאה ▶</button>
-</div>
-
 <div id="w-over" class="screen hidden">
   <div class="panel win over-win">
     <h3 id="over-title"></h3>

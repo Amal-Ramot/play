@@ -6,7 +6,8 @@ import { STORIES } from './stories.js';
 import { STORIES_A } from './stories-a.js';
 import { makeTheater, SKIP } from './theater.js';
 import { SCENES } from './scenes.js';
-import { startQuiz, stopQuiz, quizActive, quizTap, quizAction, quizCheck, quizNext, quizUpdate, quizCamera, questionsFor } from './quiz.js';
+import { READ_A, READ_C } from './reading-stories.js';
+import { openReading, closeReading } from './reading.js';
 
 // ההתקדמות נשמרת באותו מקום כמו בגרסה הקודמת (stanga/learn), כדי שלא תאבד
 const store = {
@@ -19,9 +20,10 @@ const PAGE = { w: 24, h: 11.4, cx: 0, cz: -1.5 };   // הדף הענק
 const SHELF_Z = 6.5;                                 // שורת הארגזים של המחסן
 const CW = 2048, CH = Math.round(CW * PAGE.h / PAGE.w);
 
-const S = { phase: 'menu', story: null, mistakes: 0, filled: 0, grade: store.get('grade', 'c') };
-const list = () => (S.grade === 'a' ? STORIES_A : STORIES);
-const hasNikud = (story) => story && story.id.startsWith('a-');
+const S = { phase: 'menu', story: null, mistakes: 0, filled: 0, grade: store.get('grade', 'c'), mode: store.get('mode', 'fill') };
+const list = () => (S.mode === 'read' ? (S.grade === 'a' ? READ_A : READ_C) : S.grade === 'a' ? STORIES_A : STORIES);
+const doneKey = () => (S.mode === 'read' ? 'rdone' : 'done');
+const hasNikud = (story) => story && (story.id.startsWith('a-') || story.id.startsWith('ra-'));
 const NIKUD_FONT = '"Noto Sans Hebrew", Rubik';
 let FF = 'Rubik';
 const plain = (w) => w.replace(/[֑-ׇ]/g, ''); // בלי ניקוד – להשוואה
@@ -47,7 +49,7 @@ export const WORDS = {
     toMenu();
   },
   exit() {
-    stopQuiz();
+    closeReading();
     endScene(true);
     S.phase = 'menu';
     held = null;
@@ -55,8 +57,8 @@ export const WORDS = {
     if (extrasBuilt) extrasBuilt.visible = false;
     for (const id of ['w-menu', 'w-hud', 'w-over', 'w-rules', 'rotate', 'scene-ui']) $(id).classList.add('hidden');
   },
-  canMove: () => S.phase === 'play' || S.phase === 'quiz',
-  onTap, onAction: () => (S.phase === 'quiz' ? quizAction() : actNearby()), update, camera,
+  canMove: () => S.phase === 'play',
+  onTap, onAction: actNearby, update, camera,
 };
 
 // ---------- ניקוי השטח שמתחת לדף ----------
@@ -283,15 +285,18 @@ function setupUI() {
   $('w-other').addEventListener('click', toMenu);
   $('w-replay').addEventListener('click', () => playScene(showOver));
   $('scene-skip').addEventListener('click', () => endScene(false));
-  $('q-done').addEventListener('click', quizCheck);
-  $('q-next').addEventListener('click', quizNext);
-  $('q-home').addEventListener('click', toMenu);
+  $('r-close').addEventListener('click', toMenu);
+  document.querySelectorAll('[data-wmode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.wmode; store.set('mode', S.mode); renderStoryList(); C.SFX.initAudio(); C.SFX.sfxKick(0.2); }));
   document.querySelectorAll('[data-grade]').forEach((b) => b.addEventListener('click', () => { S.grade = b.dataset.grade; store.set('grade', S.grade); renderStoryList(); C.SFX.initAudio(); C.SFX.sfxKick(0.2); }));
   addEventListener('resize', checkOrientation);
 }
-const isOpen = (i, done = store.get('done', {})) => i === 0 || done[list()[i - 1].id] != null;
+const isOpen = (i, done = store.get(doneKey(), {})) => i === 0 || done[list()[i - 1].id] != null;
 function renderStoryList() {
-  const done = store.get('done', {});
+  const done = store.get(doneKey(), {});
+  document.querySelectorAll('[data-wmode]').forEach((x) => x.classList.toggle('on', x.dataset.wmode === S.mode));
+  $('w-tag-fill').classList.toggle('hidden', S.mode !== 'fill');
+  $('w-tag-read').classList.toggle('hidden', S.mode !== 'read');
+  $('w-rules-btn').classList.toggle('hidden', S.mode !== 'fill');
   const box = $('stories'); box.innerHTML = '';
   document.querySelectorAll('[data-grade]').forEach((x) => x.classList.toggle('on', x.dataset.grade === S.grade));
   box.classList.toggle('nikud', S.grade === 'a');
@@ -305,7 +310,7 @@ function renderStoryList() {
     b.innerHTML = `<span class="num">${i + 1}</span><span class="em">${open ? s.emoji : '🔒'}</span><span class="tt"></span>${st != null ? `<span class="best">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : ''}`;
     b.querySelector('.tt').textContent = open ? s.title : 'נפתח אחרי הסיפור הקודם';
     b.disabled = !open;
-    b.addEventListener('click', () => { if (!open) return; C.SFX.initAudio(); startStory(s); });
+    b.addEventListener('click', () => { if (!open) return; C.SFX.initAudio(); (S.mode === 'read' ? startReading : startStory)(s); });
     box.appendChild(b);
   });
   const n = STORIES_.filter((s) => done[s.id] != null).length;
@@ -318,7 +323,7 @@ function checkOrientation() {
 }
 
 function startStory(story) {
-  S.story = story; S.mistakes = 0; S.filled = 0; S.fillMistakes = 0; S.quizMistakes = 0;
+  S.story = story; S.mistakes = 0; S.filled = 0;
   FF = hasNikud(story) ? NIKUD_FONT : 'Rubik';
   document.body.classList.toggle('nikud', hasNikud(story));
   buildPage(story);
@@ -333,8 +338,25 @@ function startStory(story) {
   checkOrientation();
   if (!store.get('seen-rules', false)) { store.set('seen-rules', true); $('w-rules').classList.remove('hidden'); }
 }
+// ---------- קריאה חופשית + שאלון ----------
+function startReading(story) {
+  S.story = story; S.phase = 'reading'; held = null;
+  clearBoard();
+  $('w-menu').classList.add('hidden'); $('w-over').classList.add('hidden'); $('w-hud').classList.add('hidden');
+  const L = list();
+  openReading(story, {
+    nikud: hasNikud(story),
+    sfxGood: () => { C.SFX.sfxCheer(false); C.kid.play('cheer'); },
+    sfxBad: () => C.SFX.sfxBuzz(),
+    sfxGo: () => C.SFX.sfxKick(0.2),
+    onDone: (st) => { const d = store.get('rdone', {}); d[story.id] = Math.max(d[story.id] ?? 0, st); store.set('rdone', d); C.SFX.sfxCheer(true); },
+    nextStory: () => L[L.indexOf(story) + 1] || null,
+    openNext: (n) => startReading(n),
+    onMenu: toMenu,
+  });
+}
 function toMenu() {
-  stopQuiz();
+  closeReading();
   endScene(true);
   S.phase = 'menu'; held = null;
   clearBoard();
@@ -351,7 +373,6 @@ function hint(t) { $('hint').textContent = t || ''; }
 
 // ---------- לחיצות ----------
 function onTap(e) {
-  if (S.phase === 'quiz') return quizTap(e);
   if (S.phase !== 'play') return true; // בתפריט – לא זזים
   const shelf = crates.filter((c) => c.state === 'shelf').map((c) => c.group);
   const hit = C.rayFrom(e).intersectObjects(shelf, true)[0];
@@ -437,28 +458,15 @@ function finish() {
   if (C.game !== WORDS) return;
   C.kid.play('cheer');
   C.SFX.sfxCheer(true);
-  S.fillMistakes = S.mistakes;
+  const st = starsFor(S.mistakes);
+  const done = store.get('done', {});
+  done[S.story.id] = Math.max(done[S.story.id] ?? 0, st);
+  store.set('done', done);
+  S.lastStars = st;
   $('w-hud').classList.add('hidden');
-  // אם יש לסיפור "סרט" – רואים אותו קורה בשכונה, אחר כך שאלות על הסיפור, ואז מסך הסיום
-  if (SCENES[S.story.id]) setTimeout(() => playScene(askQuestions), 1200);
-  else setTimeout(askQuestions, 900);
-}
-// ---------- שאלות הבנה ----------
-function askQuestions() {
-  if (C.game !== WORDS) return;
-  clearBoard(); if (extrasBuilt) extrasBuilt.visible = false;
-  S.phase = 'quiz';
-  startQuiz(C, S.story, (qm) => {
-    S.quizMistakes = qm;
-    S.mistakes = S.fillMistakes + qm;
-    const st = starsFor(S.mistakes);
-    const done = store.get('done', {});
-    done[S.story.id] = Math.max(done[S.story.id] ?? 0, st);
-    store.set('done', done);
-    S.lastStars = st;
-    if (extrasBuilt) extrasBuilt.visible = true;
-    showOver();
-  });
+  // אם יש לסיפור "סרט" – רואים אותו קורה בשכונה, ואחר כך מסך הסיום
+  if (SCENES[S.story.id]) setTimeout(() => playScene(showOver), 1200);
+  else showOver();
 }
 
 // ---------- הסרט: הסיפור קורה בשכונה ----------
@@ -497,9 +505,7 @@ function showOver() {
   $('w-next').textContent = nextS ? `לסיפור הבא: ${nextS.emoji} ${nextS.title} ▶` : 'לכל הסיפורים';
   $('over-stars').textContent = '⭐'.repeat(st) + '☆'.repeat(3 - st);
   $('w-replay').classList.toggle('hidden', !SCENES[S.story.id]);
-  const fm = S.fillMistakes ?? S.mistakes, qm = S.quizMistakes ?? 0, nq = questionsFor(S.story).length;
-  $('over-sub').textContent = S.mistakes === 0 ? 'בלי אף טעות – גם במילים וגם בשאלות! אלופי הקריאה של השכונה!'
-    : `מילים: ${fm === 0 ? 'בלי טעויות' : fm + (fm === 1 ? ' טעות' : ' טעויות')} · שאלות (${nq}): ${qm === 0 ? 'בלי טעויות' : qm + (qm === 1 ? ' טעות' : ' טעויות')}`;
+  $('over-sub').textContent = S.mistakes === 0 ? 'בלי אף טעות – אלופי הקריאה של השכונה!' : `השלמת ${S.story.blanks.length} מילים עם ${S.mistakes} ${S.mistakes === 1 ? 'טעות' : 'טעויות'}.`;
   const box = $('over-text'); box.innerHTML = '';
   const need = S.story.blanks.map(plain);
   for (const i of S.story.field) {
@@ -521,7 +527,6 @@ function showOver() {
 function update(dt) {
   const t = C.time;
   if (theater) { theater.update(dt); return; }
-  if (S.phase === 'quiz') { quizUpdate(dt); return; }
   for (const c of crates) {
     if (c.state === 'held') {
       const target = C.kid.pos.clone(); target.y = 1.55 + Math.abs(Math.sin(t * 9)) * 0.03 * Math.min(1, C.kid.vel.length());
@@ -552,7 +557,6 @@ const CAM_TOP = { tilt: 62, hw: 14.3, hd: 8.4 };
 const CAM_NEAR = { tilt: 48, hw: 4.6, ahead: 1.5 };
 function camera(core, vt, aspect) {
   if (theater) return theater.camera();
-  if (S.phase === 'quiz') return quizCamera(vt, aspect);
   if (S.phase === 'menu') {
     const t = C.time * 0.06;
     return { pos: new THREE.Vector3(Math.sin(t) * 6, 11, 22), look: new THREE.Vector3(0, 0, 0), speed: 2 };
@@ -570,4 +574,4 @@ function camera(core, vt, aspect) {
 }
 
 // לבדיקות
-window.__words = { quiz: () => askQuestions(), get crates() { return crates; }, get page() { return page; }, get S() { return S; }, scene: () => { S.lastStars = 3; playScene(showOver); }, sceneFor: (id) => { S.story = [...STORIES, ...STORIES_A].find((x) => x.id === id); S.lastStars = 3; playScene(() => {}); }, skip: () => endScene(true), solve: () => { for (const b of page.blanks) b.filled = true; S.filled = page.blanks.length; drawPage(); finish(); } };
+window.__words = { startReading: (i) => { S.mode = 'read'; startReading(list()[i]); }, get crates() { return crates; }, get page() { return page; }, get S() { return S; }, scene: () => { S.lastStars = 3; playScene(showOver); }, sceneFor: (id) => { S.story = [...STORIES, ...STORIES_A].find((x) => x.id === id); S.lastStars = 3; playScene(() => {}); }, skip: () => endScene(true), solve: () => { for (const b of page.blanks) b.filled = true; S.filled = page.blanks.length; drawPage(); finish(); } };
