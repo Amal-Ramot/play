@@ -235,3 +235,10 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 .v-res b { font-family: Rubik, sans-serif; }
 .v-over-weak { font: 600 16px 'Noto Sans Hebrew', Rubik, sans-serif; color: #7a3b00; }
 @media (max-width: 700px) { .v-parts { grid-template-columns: 1fr; } .v-big, .v-l-word { font-size: 40px; } }
+
+/* שאלות הבנה ב"קוראים בהנאה" */
+#q-hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+.q-text { font-size: 24px; }
+#q-hud.nikud .q-text, #q-hud.nikud .q-res { font-family: 'Noto Sans Hebrew', Rubik, sans-serif; font-size: 27px; }
+.q-res { margin-top: 6px; display: inline-block; padding: 4px 16px; border-radius: 12px; background: #dff5e7; border: 2px solid #1f8a4c; font: 800 22px 'Rubik', sans-serif; color: #16703c; }
+.q-res.hidden { display: none; }
