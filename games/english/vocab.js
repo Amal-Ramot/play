@@ -164,12 +164,13 @@ function setupUI() {
   $('v-l-next').addEventListener('click', () => { if (V.learnI < V.words.length - 1) { V.learnI++; showLearn(); } else startPlay(); });
   $('v-l-play').addEventListener('click', startPlay);
   $('v-l-menu').addEventListener('click', showMenu);
-  $('v-say').addEventListener('click', () => say(V.task.it.w));
-  $('v-slow').addEventListener('click', () => say(V.task.it.w, true));
+  $('v-say').addEventListener('click', () => say(V.task.sayText || V.task.it.w));
+  $('v-slow').addEventListener('click', () => say(V.task.sayText || V.task.it.w, true));
   $('v-done').addEventListener('click', check);
   $('v-next').addEventListener('click', next);
   $('v-home').addEventListener('click', showMenu);
-  $('v-again').addEventListener('click', () => (V.part ? startPart(V.part) : startReview()));
+  $('v-again').addEventListener('click', () => (V.letters ? startLetters() : V.part ? startPart(V.part) : startReview()));
+  $('v-letters').addEventListener('click', () => startLetters());
   $('v-learn-again').addEventListener('click', () => { if (V.part) { V.words = ALL.filter((w) => w.part === V.part.id); V.learnI = 0; closeAll(); V.phase = 'learn'; $('v-learn').classList.remove('hidden'); showLearn(); } });
   $('v-other').addEventListener('click', showMenu);
 }
@@ -220,7 +221,55 @@ function distractors(it, n) {
   const rest = ALL.filter((w) => w.part !== it.part && w.w !== it.w);
   return [...shuffle(same), ...shuffle(rest)].slice(0, n);
 }
+// ---------- 🔠 אותיות למבחן ----------
+// יחידה 1: Bb Aa Gg Dd Nn · יחידה 2: Ee Tt Ii · אותיות ניקוד (תנועות): Aa Ee Ii
+const LETTERS = ['b', 'a', 'g', 'd', 'n', 'e', 't', 'i'];
+const L = (ch) => ({ w: ch, he: '', say: ch.toUpperCase() + '.' });
+const VOWEL_WORDS = [
+  ['bag', 'a'], ['bad', 'a'], ['dad', 'a'], ['hat', 'a'], ['man', 'a'], ['cat', 'a'], ['sad', 'a'],
+  ['big', 'i'], ['gift', 'i'], ['six', 'i'], ['in', 'i'],
+  ['bed', 'e'], ['ten', 'e'], ['pen', 'e'], ['desk', 'e'], ['test', 'e'], ['help', 'e'], ['red', 'e'], ['egg', 'e'],
+  // רק מילים מאוצר המילים שלה
+];
+const HE_OF = (w) => (ALL.find((x) => x.w === w) || {}).he || '';
+function makeLetterTasks() {
+  const out = [];
+  const pickN = (arr, n) => shuffle(arr.slice()).slice(0, n);
+  // אותיות גדולות וקטנות
+  for (const ch of pickN(LETTERS, 4)) {
+    const up = Math.random() < 0.5, others = pickN(LETTERS.filter((x) => x !== ch), 3);
+    out.push({ custom: true, noScore: true, cardKind: 'word', big: up ? ch.toUpperCase() : ch,
+      kindText: up ? '🔠 מָה הָאוֹת הַקְּטַנָּה שֶׁל הָאוֹת הַזֹּאת? סַחְבִי לָעִגּוּל' : '🔠 מָה הָאוֹת הַגְּדוֹלָה שֶׁל הָאוֹת הַזֹּאת? סַחְבִי לָעִגּוּל',
+      cards: [ch, ...others].map((x) => ({ ...L(x), w: up ? x : x.toUpperCase() })), okW: up ? ch : ch.toUpperCase(),
+      sayText: ch.toUpperCase() + '.', res: `${ch.toUpperCase()} ${ch}` });
+  }
+  // מילים שמתחילות באות
+  const starts = ALL.filter((w) => LETTERS.includes(w.w[0]) && !w.w.includes(' '));
+  for (const ch of pickN(['b', 'a', 'g', 'd', 'n', 'e', 't'], 4)) {
+    const good = pickN(starts.filter((w) => w.w[0] === ch), 1)[0];
+    const bad = pickN(starts.filter((w) => w.w[0] !== ch), 3);
+    out.push({ custom: true, noScore: true, cardKind: 'word', big: `${ch.toUpperCase()} ${ch}`,
+      kindText: `🔤 אֵיזוֹ מִלָּה מַתְחִילָה בָּאוֹת ${ch.toUpperCase()}? סַחְבִי אוֹתָהּ לָעִגּוּל`,
+      cards: [good, ...bad], okW: good.w, sayText: good.w, res: `<b dir="ltr">${good.w}</b> = ${good.he}` });
+  }
+  // איזו אות ניקוד שומעים? (a / e / i)
+  for (const [w, v] of pickN(VOWEL_WORDS, 4)) {
+    const masked = w.replace(v, '_');
+    out.push({ custom: true, noScore: true, cardKind: 'word', big: masked.split('').join(' '), listen: true,
+      kindText: '👂 הַקְשִׁיבִי לַמִּלָּה – אֵיזוֹ אוֹת חֲסֵרָה: a, e אוֹ i?',
+      cards: ['a', 'e', 'i'].map(L), okW: v, sayText: w, res: `<b dir="ltr">${w}</b>${HE_OF(w) ? ' = ' + HE_OF(w) : ''}` });
+  }
+  return shuffle(out);
+}
+function startLetters() {
+  V.part = null; V.letters = true;
+  closeAll(); V.phase = 'play';
+  V.list = makeLetterTasks(); V.i = 0; V.wrongs = 0;
+  $('v-hud').classList.remove('hidden');
+  showTask();
+}
 function startPlay() {
+  V.letters = false;
   closeAll(); V.phase = 'play';
   V.list = makeTasks(); V.i = 0; V.wrongs = 0;
   $('v-hud').classList.remove('hidden');
@@ -233,13 +282,14 @@ function showTask() {
   t.tries = 0;
   C.kid.pos.set(0, 0, 1.5); C.kid.facing = -Math.PI / 2; C.kid.vel.set(0, 0, 0);
   // השלטים: מה מראים על השלטים ומה מראים למעלה
-  const cardKind = t.kind === 'pic' ? 'word' : 'pic';
-  const opts = shuffle([t.it, ...distractors(t.it, 3)]);
+  const cardKind = t.custom ? t.cardKind : t.kind === 'pic' ? 'word' : 'pic';
+  const opts = t.custom ? shuffle(t.cards.slice()) : shuffle([t.it, ...distractors(t.it, 3)]);
+  const okW = t.custom ? t.okW : t.it.w;
   opts.forEach((it, i) => {
     const g = board(cardKind, it);
-    const home = new THREE.Vector3((i - 1.5) * 2.35, 0, -3.8);
+    const home = new THREE.Vector3((i - (opts.length - 1) / 2) * 2.35, 0, -3.8);
     g.position.copy(home); C.R.scene.add(g); scene.objs.push(g);
-    const cd = { it, kind: cardKind, group: g, home, ok: it.w === t.it.w, inBox: false };
+    const cd = { it, kind: cardKind, group: g, home, ok: it.w === okW, inBox: false };
     g.userData.card = cd; scene.cards.push(cd);
   });
   // ארגז התשובה
@@ -250,6 +300,16 @@ function showTask() {
   C.R.scene.add(zg); scene.objs.push(zg); scene.zone = { group: zg, card: null };
   // מה כתוב למעלה
   const big = $('v-big'), pic = $('v-pic');
+  if (t.custom) {
+    $('v-kind').textContent = t.kindText;
+    big.textContent = t.big; big.classList.remove('hidden'); pic.classList.add('hidden');
+    $('v-sounds').classList.toggle('hidden', !t.listen);
+    $('v-res').classList.add('hidden');
+    $('v-done').classList.remove('hidden'); $('v-next').classList.add('hidden');
+    $('v-count').textContent = `${V.i + 1}/${V.list.length}`;
+    if (t.listen) setTimeout(() => say(t.sayText), 300);
+    return;
+  }
   $('v-kind').textContent = t.kind === 'listen' ? '👂 הַקְשִׁיבִי – אֵיזוֹ תְּמוּנָה? סַחְבִי אוֹתָהּ לָעִגּוּל' : t.kind === 'read' ? '📖 קִרְאִי – אֵיזוֹ תְּמוּנָה? סַחְבִי אוֹתָהּ לָעִגּוּל' : '🖼️ מָה כָּתוּב? סַחְבִי אֶת הַמִּלָּה הַנְּכוֹנָה לָעִגּוּל';
   big.textContent = t.kind === 'read' ? t.it.w : t.kind === 'listen' ? '🔊 ?' : '';
   big.classList.toggle('hidden', t.kind === 'pic');
@@ -280,7 +340,8 @@ function take(cd) {
   held = cd; cd.group.scale.setScalar(1);
   C.SFX.sfxKick(0.2); C.kid.play('lob');
   // כשמרימים שלט עם מילה – שומעים אותה (עוזר לחבר בין הכתוב לצליל)
-  if (cd.kind === 'word' && V.task.kind !== 'pic') say(cd.it.w);
+  if (cd.kind === 'word' && V.task.custom && !V.task.listen) say(cd.it.say || cd.it.w);
+  else if (cd.kind === 'word' && !V.task.custom && V.task.kind !== 'pic') say(cd.it.w);
 }
 function drop() {
   if (!held) return;
@@ -307,9 +368,18 @@ function check() {
     recolor(z.card, '#ffe0e0');
     C.SFX.sfxBuzz(); C.kid.play('sad');
     const it = z.card.it;
+    if (t.custom) { C.message(it.he ? `זֶה ${it.w} – ${it.he}. נַסִּי שׁוּב 🙂` : `לֹא ${it.w}... נַסִּי שׁוּב 🙂`, 3000); if (t.listen) say(t.sayText); else say(it.say || it.w); return; }
     C.message(`זֶה ${it.w} – ${it.he}. נַסִּי שׁוּב 🙂`, 3200);
     say(it.w);
     if (t.tries === 1) bump(t.it.w, -1);
+    return;
+  }
+  if (t.custom) {
+    recolor(z.card, '#e7f8ec'); V.phase = 'solved';
+    C.SFX.sfxCheer(false); C.kid.play('cheer'); say(t.sayText);
+    $('v-res').innerHTML = t.res; $('v-res').classList.remove('hidden');
+    $('v-done').classList.add('hidden'); $('v-next').classList.remove('hidden');
+    C.pop('Great!', '', '#7ee08a');
     return;
   }
   // נכון!
@@ -330,6 +400,13 @@ function next() {
   $('v-hud').classList.add('hidden'); $('v-over').classList.remove('hidden');
   const st = V.wrongs === 0 ? 3 : V.wrongs <= 3 ? 2 : 1;
   $('v-over-stars').textContent = '⭐'.repeat(st) + '☆'.repeat(3 - st);
+  if (V.letters) {
+    $('v-over-sub').textContent = V.wrongs === 0 ? 'כָּל הָאוֹתִיּוֹת נְכוֹנוֹת! 🎉' : `${V.wrongs} טָעֻיּוֹת – נְתַרְגֵּל עוֹד סִבּוּב?`;
+    $('v-over-weak').textContent = 'Aa Bb Gg Dd Nn Ee Tt Ii';
+    $('v-learn-again').classList.add('hidden');
+    C.kid.play('cheer'); C.SFX.sfxCheer(true);
+    return;
+  }
   const sc = scores(), ws = V.part ? V.part.words : V.words;
   const known = ws.filter((w) => (sc[w.w] || 0) >= KNOW);
   $('v-over-sub').textContent = `אַתְּ יוֹדַעַת ${known.length} מִתּוֹךְ ${ws.length} מִלִּים${V.part ? ' בַּחֵלֶק הַזֶּה' : ''}.`;
@@ -351,4 +428,4 @@ function camera(core, vt, aspect) {
   return { pos: look.clone().add(new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(dist)), look, speed: 2.5 };
 }
 
-window.__vocab = { V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
+window.__vocab = { startLetters, V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
