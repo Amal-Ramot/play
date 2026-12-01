@@ -16,12 +16,13 @@ function tex(text, bg, nik) {
   x.strokeStyle = '#1c2540'; x.lineWidth = 12; x.strokeRect(6, 6, 756, 288);
   x.fillStyle = '#1c2540'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
   const fam = nik ? '"Noto Sans Hebrew", Rubik, sans-serif' : 'Rubik, "Noto Sans Hebrew", sans-serif';
-  for (let s = 78; s >= 26; s -= 4) {
+  // בכיתה א' – אותיות גדולות יותר, כדי שהניקוד ייראה טוב
+  for (let s = nik ? 104 : 78; s >= 26; s -= 4) {
     x.font = `800 ${s}px ${fam}`;
     const words = text.split(' '), lines = []; let cur = '';
     for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > 700 && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur);
-    if (lines.length * s * 1.25 <= 260) { lines.forEach((l, i) => x.fillText(l, 384, 150 + (i - (lines.length - 1) / 2) * s * 1.25)); break; }
+    if (lines.length * s * (nik ? 1.4 : 1.25) <= 270) { lines.forEach((l, i) => x.fillText(l, 384, 150 + (i - (lines.length - 1) / 2) * s * (nik ? 1.4 : 1.25))); break; }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }

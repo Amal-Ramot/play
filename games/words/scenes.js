@@ -29,6 +29,35 @@ const SELLER = { model: 'Casual2_Male', shirt: '#ffffff', pants: '#3a3a3a', skin
 
 const W = (x, z) => [x, z];
 
+
+// ---------- אביזרים קטנים לסיפורים החדשים ----------
+const MS = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+const mk = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
+const NP = {
+  ring() { const m = mk(new THREE.TorusGeometry(0.06, 0.018, 8, 20), MS('#f2c230', { metalness: 0.9, roughness: 0.2 })); m.rotation.x = Math.PI / 2; return m; },
+  sieve() { const g = new THREE.Group(); const r = mk(new THREE.TorusGeometry(0.16, 0.015, 6, 20), MS('#9aa0a6', { metalness: 0.7 })); r.rotation.x = Math.PI / 2; g.add(r); const n = mk(new THREE.CircleGeometry(0.16, 20), MS('#cfd6dc', { transparent: true, opacity: 0.6, side: THREE.DoubleSide })); n.rotation.x = -Math.PI / 2; g.add(n); { const _m = mk(new THREE.CylinderGeometry(0.012, 0.012, 0.25, 6), MS('#333'), 0.27, 0, 0); _m.rotation.z = Math.PI / 2; g.add(_m); } return g; },
+  sandbox() { const g = new THREE.Group(); g.add(mk(new THREE.BoxGeometry(3, 0.1, 2.2), MS('#e8d39a'), 0, 0.05, 0)); for (const [w, d, x, z] of [[3.2, 0.12, 0, -1.15], [3.2, 0.12, 0, 1.15], [0.12, 2.4, -1.55, 0], [0.12, 2.4, 1.55, 0]]) g.add(mk(new THREE.BoxGeometry(w, 0.25, d), MS('#b07a43'), x, 0.12, z)); return g; },
+  pitcher() { const g = new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.09, 0.1, 0.24, 14), MS('#fff59d', { transparent: true, opacity: 0.85, roughness: 0.1 }), 0, 0.12, 0)); return g; },
+  balloon(c = '#1e88e5') { const g = new THREE.Group(); const b = mk(new THREE.SphereGeometry(0.22, 16, 12), MS(c, { roughness: 0.3 }), 0, 0, 0); b.scale.y = 1.2; g.add(b); g.add(mk(new THREE.CylinderGeometry(0.004, 0.004, 0.9, 4), MS('#eee'), 0, -0.7, 0)); return g; },
+  bag() { const m = mk(new THREE.SphereGeometry(0.22, 10, 8), MS('#263238', { roughness: 0.8 })); m.scale.set(1, 1.2, 1); return m; },
+  umbrella(c = '#fdd835') { const g = new THREE.Group(); g.add(mk(new THREE.ConeGeometry(0.75, 0.32, 16, 1, true), MS(c, { side: THREE.DoubleSide }), 0, 0.16, 0)); g.add(mk(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 6), MS('#555'), 0, -0.3, 0)); return g; },
+  chalkArt() { const g = new THREE.Group(); const col = ['#ffd23f', '#4ecdc4', '#ff7eb6', '#a06cd5', '#ff9f43']; [[0, 0, 0.5], [1.4, 0.3, 0.35], [-1.3, -0.2, 0.4], [0.5, -0.9, 0.3], [-0.6, 0.9, 0.3]].forEach(([x, z, r], i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.8, r, 24), new THREE.MeshBasicMaterial({ color: col[i], transparent: true, opacity: 0.9 })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); g.add(m); }); return g; },
+  turtle() { const g = new THREE.Group(); const sh = mk(new THREE.SphereGeometry(0.16, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), MS('#5d7a3a')); g.add(sh); g.add(mk(new THREE.SphereGeometry(0.06, 10, 8), MS('#9bbf6a'), 0.19, 0.04, 0)); for (const [x, z] of [[0.1, 0.1], [-0.1, 0.1], [0.1, -0.1], [-0.1, -0.1]]) g.add(mk(new THREE.SphereGeometry(0.035, 8, 6), MS('#9bbf6a'), x, 0.01, z)); return g; },
+  birdhouse() { const g = new THREE.Group(); g.add(mk(new THREE.BoxGeometry(0.4, 0.45, 0.35), MS('#43a047'), 0, 0, 0)); const r = mk(new THREE.ConeGeometry(0.36, 0.25, 4), MS('#8d5a32'), 0, 0.35, 0); r.rotation.y = Math.PI / 4; g.add(r); g.add(mk(new THREE.CircleGeometry(0.06, 14), MS('#1b1b1b'), 0, 0.05, 0.176)); return g; },
+  bird() { const g = new THREE.Group(); g.add(mk(new THREE.SphereGeometry(0.07, 10, 8), MS('#8d6e63'), 0, 0, 0)); g.add(mk(new THREE.SphereGeometry(0.045, 10, 8), MS('#8d6e63'), 0.07, 0.04, 0)); { const _m = mk(new THREE.ConeGeometry(0.015, 0.04, 6), MS('#ffb300'), 0.12, 0.04, 0); _m.rotation.z = -Math.PI / 2; g.add(_m); } return g; },
+  chest() { const g = new THREE.Group(); g.add(mk(new THREE.BoxGeometry(0.5, 0.3, 0.35), MS('#b0bec5', { metalness: 0.6, roughness: 0.4 }), 0, 0.15, 0)); return g; },
+  note() { const m = mk(new THREE.PlaneGeometry(0.3, 0.22), MS('#fff8dc', { side: THREE.DoubleSide })); return m; },
+  bubble() { return mk(new THREE.SphereGeometry(0.12, 14, 10), new THREE.MeshStandardMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.3 })); },
+  duck() { const g = new THREE.Group(); const b = mk(new THREE.SphereGeometry(0.16, 14, 10), MS('#ffffff')); b.scale.set(1.4, 0.8, 1); g.add(b); g.add(mk(new THREE.SphereGeometry(0.09, 12, 10), MS('#ffffff'), 0.17, 0.16, 0)); { const _m = mk(new THREE.ConeGeometry(0.03, 0.08, 6), MS('#ff9800'), 0.27, 0.15, 0); _m.rotation.z = -Math.PI / 2; g.add(_m); } return g; },
+  carrot(s = 1) { const g = new THREE.Group(); const c = mk(new THREE.ConeGeometry(0.06 * s, 0.3 * s, 10), MS('#ff7f11')); c.rotation.x = Math.PI; c.position.y = 0.15 * s; g.add(c); g.add(mk(new THREE.ConeGeometry(0.05 * s, 0.16 * s, 6), MS('#43a047'), 0, 0.38 * s, 0)); return g; },
+  pizza() { const g = new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 24), MS('#e8b56a'), 0, 0, 0)); g.add(mk(new THREE.CylinderGeometry(0.27, 0.27, 0.035, 24), MS('#e53935'), 0, 0.004, 0)); for (let i = 0; i < 7; i++) g.add(mk(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10), MS('#fff3c4'), Math.cos(i) * 0.15, 0.01, Math.sin(i) * 0.15)); return g; },
+  oven() { const g = new THREE.Group(); g.add(mk(new THREE.BoxGeometry(0.9, 0.8, 0.7), MS('#d7ccc8'), 0, 0.4, 0)); g.add(mk(new THREE.BoxGeometry(0.6, 0.4, 0.02), MS('#3e2723'), 0, 0.42, 0.36)); return g; },
+  drum() { const g = new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.22, 0.22, 0.25, 18), MS('#e53935'), 0, 0.13, 0)); g.add(mk(new THREE.CylinderGeometry(0.225, 0.225, 0.02, 18), MS('#fafafa'), 0, 0.26, 0)); return g; },
+  train() { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { g.add(mk(new THREE.BoxGeometry(0.3, 0.18, 0.18), MS(['#c62828', '#1565c0', '#2e7d32'][i]), -i * 0.34, 0.13, 0)); for (const s of [-1, 1]) { const _m = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10), MS('#222'), -i * 0.34, 0.05, s * 0.1); _m.rotation.x = Math.PI / 2; g.add(_m); } } g.add(mk(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8), MS('#333'), 0.08, 0.27, 0)); return g; },
+  track() { const m = mk(new THREE.TorusGeometry(1.1, 0.03, 6, 48), MS('#795548')); m.rotation.x = Math.PI / 2; m.position.y = 0.02; return m; },
+  book(c = '#43a047') { const m = mk(new THREE.BoxGeometry(0.22, 0.04, 0.3), MS(c)); return m; },
+};
+
 export const SCENES = {
   // ===================== כיתה ג' =====================
 
@@ -1251,5 +1280,414 @@ export const SCENES = {
       T.anim(ben, 'cheer'); T.say(ben, 'תּוֹדָה! 💛', 2.4);
     });
   },
-};
 
+  // ===== סיפורים חדשים – כיתה ג' =====
+  // הטבעת בארגז החול
+  async ring(T) {
+    T.add(NP.sandbox()).position.set(0, 0, -1);
+    const gran = T.actor('סבתא', { ...GRANDMA, x: -2.6, z: -2.6, facing: 0 });
+    const little = T.actor('האח הקטן', { ...KID_SMALL, x: -0.6, z: -1.2, facing: Math.PI });
+    const dana = T.actor('דנה', { ...DANA, x: 5, z: 2 });
+    const kids = [T.actor('יניב', { ...YANIV, x: 7, z: 3 }), T.actor('נועה', { ...NOA, x: 8, z: 2 }), T.actor('סשה', { ...SASHA, x: 7.5, z: 1 })];
+    const ring = T.add(NP.ring()); ring.position.set(0.6, 0.1, -0.8); ring.visible = false;
+    T.cam([0, 2.6, 4.6], [-0.8, 0.6, -1.4]);
+    await T.beat(0, async () => {
+      T.say(little, 'מגדל! 🏰', 1.6); await T.wait(1.6);
+      T.anim(gran, 'sad'); T.say(gran, 'הטבעת שלי! 😱', 2.6);
+    });
+    const sieve = T.add(NP.sieve()); T.hold(sieve, kids[0]); sieve.userData.holdY = 0.9;
+    await T.beat(1, async () => {
+      T.cam([0, 5, 6], [0, 0.4, -1]);
+      T.walk(dana, 1.6, 0.6, 3);
+      const spots = [[-1, -1.6], [0.8, -1.6], [-1, -0.4], [0.8, -0.4]];
+      kids.forEach((k, i) => T.walk(k, spots[i][0], spots[i][1] + 0.0, 3.2));
+      await T.wait(2.2);
+      T.say(kids[1], 'כל אחד – חלק משלו!', 2.4);
+      for (const k of kids) T.anim(k, 'kick');
+    });
+    await T.beat(2, async () => {
+      ring.visible = true; T.hold(ring, kids[2]); ring.userData.holdY = 1.5;
+      T.anim(kids[2], 'cheer'); T.say(kids[2], 'מצאתי! 💍', 2.4); await T.wait(1.6);
+      T.cam([-1, 2.2, 3.4], [-1.4, 0.9, -1.8]);
+      T.anim(gran, 'cheer'); T.say(gran, 'אתם צוות מצוין! 💛', 2.8);
+    });
+  },
+
+  // דוכן הלימונדה
+  async lemonade(T) {
+    const stand = T.add(PROPS.stand('לימונדה – שקל אחד', '#f2c230')); stand.position.set(2, 0, -2);
+    const avi = T.actor('אבי', { ...AVI, x: 1.4, z: -2.8, facing: Math.PI / 2 });
+    const noa = T.actor('נועה', { ...NOA, x: 2.6, z: -2.8, facing: Math.PI / 2 });
+    const post = T.actor('הדוור', { ...MAN, shirt: '#1e5aa8', x: -12, z: 2 });
+    T.add(NP.pitcher()).position.set(2, 1.0, -1.85);
+    T.cam([2, 2.4, 4.2], [2, 1.2, -2]);
+    await T.beat(0, async () => { T.say(avi, 'בואו נמכור לימונדה! 🍋', 2.6); await T.wait(2.2); T.say(noa, 'בשביל הכלבים 🐶', 2.4); });
+    await T.beat(1, async () => {
+      T.cam([-3, 3, 6], [0, 1, -1]);
+      await T.walk(post, 1.8, -0.6, 2);
+      T.face(post, 2, -2); T.say(post, 'אוף, איזה חום... שתי כוסות בבקשה!', 2.8); await T.wait(2.4);
+      const line = [T.actor('שכן', { ...WOMAN, x: 9, z: 3 }), T.actor('שכן', { ...GRANDPA, x: 10, z: 4 }), T.actor('ילד', { ...KID_SMALL, x: 11, z: 3 })];
+      line.forEach((a, i) => T.walk(a, 1.8 + (i + 1) * 0.9, 0.4 + i * 0.4, 2.4));
+      await T.walk(post, -6, 3, 2.2);
+    });
+    await T.beat(2, async () => {
+      T.cam([2, 2.4, 4.2], [2, 1.2, -2]);
+      T.anim(avi, 'cheer'); T.anim(noa, 'cheer'); T.say(noa, 'שבעים ושלושה שקלים! 🤑', 2.6); await T.wait(2.2);
+      const dog = T.add(PROPS.dog()); dog.position.set(0.6, 0, -0.6);
+      T.say(avi, 'זה בשבילכם, כלבים! 🐕', 2.6);
+    });
+  },
+
+  // הבלון של יואב
+  async balloon(T) {
+    const tree = T.add(PROPS.tree()); tree.position.set(-3, 0, -4);
+    const yoav = T.actor('יואב', { ...KID_SMALL, x: 0, z: 0 });
+    const moshe = T.actor('משה', { ...MOSHE, x: 2, z: 1 });
+    const b = T.add(NP.balloon('#1e88e5')); T.hold(b, yoav); b.userData.holdY = 2.2;
+    T.cam([0, 2.6, 5.5], [-1, 1.4, -1.5]);
+    await T.beat(0, async () => {
+      T.say(yoav, 'הבלון שלי! 🎈', 1.8); await T.wait(1.6);
+      T.hold(b, null); await T.tween(b, { x: -2.7, y: 3.6, z: -3.8 }, 2.4);
+    });
+    await T.beat(1, async () => {
+      T.anim(yoav, 'sad'); T.say(yoav, 'בּוּאָהָה 😭', 2);
+      await T.walk(moshe, -2.2, -2.6, 2);
+      T.say(moshe, 'לטפס מסוכן... יש לי רעיון!', 2.6); await T.wait(2.4);
+      const st = T.add(PROPS.broom()); T.hold(st, moshe); st.userData.holdY = 1.2;
+      T.anim(moshe, 'lob'); await T.wait(0.8);
+      await T.tween(b, { x: -2.2, y: 1.8, z: -2.4 }, 1.6);
+    });
+    await T.beat(2, async () => {
+      T.hold(b, yoav); b.userData.holdY = 2.2;
+      T.anim(yoav, 'cheer'); T.say(yoav, 'תודה משה! 💙', 2.4); await T.wait(1.6);
+      T.say(moshe, 'עכשיו הוא לא יברח 😉', 2.6);
+    });
+  },
+
+  // מבצע ניקיון
+  async cleanup(T) {
+    const trash = [];
+    for (let i = 0; i < 9; i++) { const o = T.add(i % 3 ? NP.note() : PROPS.bottle()); o.position.set(-4 + (i % 5) * 2, i % 3 ? 0.02 : 0.14, -3 + Math.floor(i / 5) * 3); if (i % 3) o.rotation.x = -Math.PI / 2; else o.rotation.z = Math.PI / 2; trash.push(o); }
+    const noa = T.actor('נועה', { ...NOA, x: 0, z: 3 });
+    const kids = [T.actor('סשה', { ...SASHA, x: -2, z: 4 }), T.actor('דנה', { ...DANA, x: 2, z: 4 }), T.actor('יניב', { ...YANIV, x: 4, z: 4 })];
+    T.cam([0, 6, 9], [0, 0, -1]);
+    await T.beat(0, async () => { T.face(noa, 0, -2); T.say(noa, 'ככה אי אפשר לשחק. בואו ננקה! 🧹', 3); });
+    await T.beat(1, async () => {
+      const br = T.add(PROPS.broom()); T.hold(br, kids[2]); br.userData.holdY = 0.6;
+      for (let i = 0; i < trash.length; i++) {
+        const k = [noa, ...kids][i % 4]; const o = trash[i];
+        await T.walk(k, o.position.x, o.position.z + 0.5, 4); o.visible = false; T.anim(k, 'kick');
+      }
+      const n1 = T.actor('שכנה', { ...WOMAN, x: -12, z: 5 }); T.walk(n1, -5, 2, 2.2);
+    });
+    await T.beat(2, async () => {
+      const sg = T.add(PROPS.sign('שומרים על החצר נקייה', '#2f7a45', '#fff', 2.4, 0.6)); sg.position.set(0, 1.4, -5);
+      T.cam([0, 2.6, 4], [0, 1.2, -4]);
+      for (const k of [noa, ...kids]) T.anim(k, 'cheer');
+      T.say(noa, 'נקי ומבריק! ✨', 2.6);
+    });
+  },
+
+  // המטריה של יניב
+  async umbrella(T) {
+    T.rain(true);
+    const stop = T.add(PROPS.sign('תחנה 🚌', '#1f5fa8', '#fff', 1.2, 0.5)); stop.position.set(3, 2.2, -3);
+    const yaniv = T.actor('יניב', { ...YANIV, x: -6, z: 1 });
+    const moshe = T.actor('משה הזקן', { ...GRANDPA, x: 2.4, z: -2.4, facing: Math.PI / 2 });
+    const um = T.add(NP.umbrella('#fdd835')); T.hold(um, yaniv); um.userData.holdY = 2.0;
+    T.cam([-1, 2.6, 6], [1, 1.2, -1.5]);
+    await T.beat(0, async () => { await T.walk(yaniv, 1.4, -1.6, 2); T.anim(moshe, 'sad'); T.say(moshe, 'בררר... 🥶', 2.2); });
+    await T.beat(1, async () => {
+      T.face(yaniv, 2.4, -2.4); T.say(yaniv, 'בוא תעמוד איתי ☂️', 2.4); await T.wait(1.6);
+      await T.walk(yaniv, 2.0, -2.0, 1.4); um.userData.holdY = 2.1;
+      T.cam([2.4, 2, 1.6], [2.2, 1.6, -2.2]);
+      T.say(moshe, 'כשהייתי ילד הלכתי לבית הספר ברגל...', 3);
+    });
+    await T.beat(2, async () => {
+      const bus = T.add(PROPS.bus()); bus.position.set(-18, 0, 0.5); bus.rotation.y = Math.PI / 2;
+      T.cam([-1, 3, 7], [1, 1, -1]);
+      await T.tween(bus, { x: 4 }, 2.4);
+      T.say(moshe, 'תודה, גיבור! 💛', 2.6);
+    });
+  },
+
+  // ציורים על המדרכה
+  async chalk(T) {
+    const art = T.add(NP.chalkArt()); art.position.set(0, 0, -1);
+    const dana = T.actor('דנה', { ...DANA, x: -2, z: 1 });
+    const sasha = T.actor('סשה', { ...SASHA, x: 2, z: 1 });
+    art.scale.setScalar(0.05);
+    T.cam([0, 4, 5], [0, 0, -1]);
+    await T.beat(0, async () => {
+      for (let i = 0; i < 16; i++) { art.scale.setScalar(0.05 + i * 0.06); await T.wait(0.12); }
+      T.anim(dana, 'cheer'); T.say(dana, 'דינוזאור עם כתר! 🦖👑', 2.6);
+    });
+    await T.beat(1, async () => {
+      T.night(true); T.rain(true); await T.wait(1.8);
+      for (let i = 0; i < 10; i++) { art.children.forEach((m) => { m.material.opacity *= 0.7; }); await T.wait(0.15); }
+      T.rain(false); T.night(false);
+      T.anim(dana, 'sad'); T.say(dana, 'עבדנו כל כך קשה... 😢', 2.6);
+    });
+    await T.beat(2, async () => {
+      T.say(sasha, 'נצייר שוב, ועוד יותר יפה! 💪', 2.6); await T.wait(2);
+      art.children.forEach((m) => { m.material.opacity = 0.9; });
+      T.anim(dana, 'cheer'); T.say(dana, '📸 צ׳יק!', 2);
+    });
+  },
+
+  // איפה הצב?
+  async turtle(T) {
+    T.add(PROPS.garden(-10.6, -6.2));
+    const moti = T.actor('מוטי', { ...MOTI, x: 2, z: 2 });
+    const noa = T.actor('נועה', { ...NOA, x: 4, z: 2.5 });
+    const rachel = T.actor('סבתא רחל', { ...GRANDMA, x: -12.6, z: -8, facing: 0 });
+    const t = T.add(NP.turtle()); t.position.set(2.6, 0, 0.8);
+    T.cam([2.4, 1.6, 3.6], [2.4, 0.4, 0.8]);
+    await T.beat(0, async () => {
+      T.say(moti, 'בוקר טוב, שלדון 🥬', 2.2); await T.wait(2.2);
+      T.cam([0, 4, 6], [-2, 0, -1]);
+      await T.tween(t, { x: -2, z: -1.5 }, 3);
+      t.visible = false;
+    });
+    await T.beat(1, async () => {
+      for (const [x, z] of [[-3, 3], [6, -3], [-1, -4]]) { await T.walk(moti, x, z, 3); T.say(moti, 'שלדון?! 😟', 1.2); }
+      T.say(noa, 'צבים איטיים, הוא לא רחוק 🙂', 2.6);
+    });
+    await T.beat(2, async () => {
+      t.visible = true; t.position.set(-10.2, 0.12, -6.2);
+      T.cam([-8, 2.6, -2.6], [-10.4, 0.6, -6.2]);
+      T.anim(rachel, 'cheer'); T.say(rachel, 'חחח, יש לו טעם טוב! 🍅', 2.6);
+      await T.walk(moti, -9.6, -4.6, 3.2);
+      T.anim(moti, 'cheer'); T.say(moti, 'שלדון! 🐢💚', 2.4);
+    });
+  },
+
+  // המרוץ של דנה
+  async race(T) {
+    const dana = T.actor('דנה', { ...DANA, x: -6, z: 3, facing: 0 });
+    const runners = [T.actor('רץ', { ...AVI, x: -6, z: 2, facing: 0 }), T.actor('רצה', { ...NOA, x: -6, z: 4, facing: 0 }), T.actor('רץ', { ...SASHA, x: -6, z: 1, facing: 0 })];
+    const small = T.actor('ילד קטן', { ...KID_SMALL, x: 4, z: -3 });
+    const crowd = [T.actor('', { ...MOM, x: -9, z: 6 }), T.actor('', { ...GRANDPA, x: -8, z: 6.5 }), T.actor('', { ...WOMAN, x: -7, z: 6 })];
+    const sg = T.add(PROPS.sign('🏁 סיום', '#2a2433', '#fff', 1.4, 0.5)); sg.position.set(-6, 2.2, 5.6);
+    T.cam([0, 5, 10], [0, 0, 0]);
+    await T.beat(0, async () => {
+      T.say(crowd[0], 'פִּיייי! 📣', 1.2);
+      const path = [[6, 3], [6, -4], [-6, -4], [-6, 3]];
+      runners.forEach((r, i) => (async () => { for (const [x, z] of path) await T.walk(r, x, z + i * 0.4, 4.6); })().catch(() => {}));
+      await T.walk(dana, 6, 3, 4.4); await T.walk(dana, 6, -2, 4.4);
+    });
+    await T.beat(1, async () => {
+      T.anim(small, 'sad'); T.say(small, 'אאוץ׳! 😢', 2);
+      await T.walk(dana, 4.6, -2.8, 3);
+      T.say(dana, 'בוא, אני אעזור לך 🩹', 2.4); await T.wait(2);
+      T.walk(small, 1, -5, 1.6); await T.walk(dana, 1.6, -5, 1.6);
+    });
+    await T.beat(2, async () => {
+      await T.walk(dana, -6, -4, 4.6); await T.walk(dana, -6, 3.6, 4.6);
+      for (const c of crowd) T.anim(c, 'cheer');
+      T.cam([-6, 2.4, 9], [-6, 1.2, 4]);
+      T.say(crowd[1], 'המדליה של הלב הטוב! 🏅', 2.8); T.anim(dana, 'cheer');
+    });
+  },
+
+  // בית לציפורים
+  async birdhouse(T) {
+    const tree = T.add(PROPS.tree()); tree.position.set(3, 0, -4);
+    const sasha = T.actor('סשה', { ...SASHA, x: -1, z: 1 });
+    const gp = T.actor('סבא', { ...GRANDPA, x: 1, z: 1.2, facing: Math.PI });
+    const house = T.add(NP.birdhouse()); house.position.set(0, 0.25, 0.2); house.scale.setScalar(0.01);
+    T.cam([0, 2, 4], [0, 0.6, 0]);
+    await T.beat(0, async () => { T.say(sasha, 'הציפורים קופאות מקור... 🥶', 2.6); await T.wait(2.2); T.say(gp, 'בוא נבנה להן בית! 🔨', 2.4); });
+    await T.beat(1, async () => {
+      for (let i = 0; i < 12; i++) { house.scale.setScalar(0.08 * (i + 1)); T.anim(i % 2 ? gp : sasha, 'kick'); await T.wait(0.3); }
+      T.say(sasha, 'צבעתי בירוק! 💚', 2.2);
+    });
+    await T.beat(2, async () => {
+      house.scale.setScalar(1); house.position.set(2.6, 2.2, -3.6);
+      T.cam([1, 2.2, -0.6], [2.6, 2.2, -3.6]);
+      await T.wait(1.4);
+      const bird = T.add(NP.bird()); bird.position.set(6, 4, -2);
+      await T.tween(bird, { x: 2.6, y: 2.3, z: -3.35 }, 2.2);
+      bird.visible = false;
+      T.say(sasha, 'ברוכה הבאה הביתה 🐦', 2.8);
+    });
+  },
+
+  // מפת האוצר
+  async treasure(T) {
+    const avi = T.actor('אבי', { ...AVI, x: -9.5, z: -11.5, facing: -Math.PI / 2 });
+    const noa = T.actor('נועה', { ...NOA, x: -3, z: 2 });
+    const yaniv = T.actor('יניב', { ...YANIV, x: -2, z: 3 });
+    const kiosk = T.add(PROPS.stand('קיוסק', '#2f7de0')); kiosk.position.set(8, 0, -6);
+    const tree = T.add(PROPS.tree()); tree.position.set(-6, 0, 4);
+    const map = T.add(NP.note()); T.hold(map, avi); map.userData.holdY = 1.2;
+    T.cam([-7, 2.4, -8.6], [-9.5, 1.2, -11.5]);
+    await T.beat(0, async () => { T.say(avi, 'מפת אוצר?! 🗺️', 2.4); await T.wait(2); T.say(avi, 'החידה הראשונה – ליד הקיוסק!', 2.6); });
+    await T.beat(1, async () => {
+      T.cam([0, 5, 9], [2, 0, -2]);
+      await T.walk(avi, -2.6, 1.2, 3.4);
+      T.say(avi, 'בואו! 🕵️', 1.4);
+      for (const k of [avi, noa, yaniv]) T.walk(k, 7 + Math.random(), -4.6, 3.6);
+      await T.wait(3); T.say(noa, '"איפה שמתנדנדים"... הנדנדה!', 2.6); await T.wait(2.2);
+      for (const k of [avi, noa, yaniv]) T.walk(k, -5 + Math.random() * 2, 3, 3.6);
+      await T.wait(3.4);
+    });
+    await T.beat(2, async () => {
+      const box = T.add(NP.chest()); box.position.set(-6, -0.3, 3.4);
+      T.cam([-4, 2.2, 6.2], [-6, 0.6, 3.4]);
+      await T.tween(box, { y: 0 }, 1.2);
+      for (const k of [avi, noa, yaniv]) T.anim(k, 'cheer');
+      T.say(avi, 'סוכריות! והפתק – מסבא! 🍬💛', 3);
+    });
+  },
+
+  // ===== סיפורים חדשים – כיתה א' =====
+  // בּוּעוֹת סַבּוֹן
+  async 'a-bubbles'(T) {
+    const shira = T.actor('שִׁירָה', { ...SISTER, height: 1.25, x: 0, z: 0.6, facing: -Math.PI / 2 });
+    const dog = T.add(PROPS.dog()); dog.position.set(1.6, 0, -0.4);
+    T.cam([0, 1.6, 4], [0, 1, -0.5]);
+    const bs = [];
+    await T.beat(0, async () => {
+      T.say(shira, 'פְפוּוּוּ 💨', 1.6);
+      for (let i = 0; i < 8; i++) { const b = T.add(NP.bubble()); b.position.set(0, 1.3, 0.3); bs.push(b); T.tween(b, { x: -1.5 + Math.random() * 3, y: 1.5 + Math.random() * 1.6, z: -0.5 - Math.random() * 1.5 }, 2.4); await T.wait(0.2); }
+    });
+    await T.beat(1, async () => {
+      for (const b of bs) { await T.tween(dog, { x: b.position.x, z: b.position.z + 0.3 }, 0.4); b.visible = false; }
+      T.anim(shira, 'cheer'); T.say(shira, 'חַחַחַ! פּוּף! 😂', 2.4);
+    });
+  },
+
+  // הַבַּרְוָז בַּבְּרֵכָה
+  async 'a-duck'(T) {
+    const pond = T.add(PROPS.puddle()); pond.scale.setScalar(2.2); pond.position.set(0, 0.04, -1.5);
+    const duck = T.add(NP.duck()); duck.position.set(-1.2, 0.08, -1.6);
+    const yoni = T.actor('יוֹנִי', { ...KID_SMALL, height: 1.25, x: 0, z: 1.2, facing: -Math.PI / 2 });
+    T.cam([0, 2, 4], [0, 0.4, -1]);
+    await T.beat(0, async () => { await T.tween(duck, { x: 1.2 }, 2.4); await T.tween(duck, { x: 0, z: -0.8 }, 1.6); });
+    await T.beat(1, async () => {
+      T.anim(yoni, 'lob'); T.say(yoni, 'קַח, בַּרְוָז 🍞', 2);
+      await T.wait(1.4);
+      const lbl = T.add(PROPS.sign('גָּא גָּא!', '#fff8dc', '#2a2430', 0.9, 0.4)); lbl.position.set(0, 0.8, -0.8);
+      T.anim(yoni, 'cheer');
+    });
+  },
+
+  // הַגֶּזֶר הַגָּדוֹל
+  async 'a-carrot'(T) {
+    T.add(PROPS.garden(0, -1.4));
+    const gp = T.actor('סָבָא', { ...GRANDPA, x: -1.4, z: 0.4, facing: -1.2 });
+    const noa = T.actor('נוֹעָה', { ...NOA, height: 1.25, x: 0.6, z: 0.5, facing: -1.8 });
+    const car = T.add(NP.carrot(3)); car.position.set(0.4, -0.9, -0.4);
+    T.cam([0, 1.8, 4], [0, 0.4, -0.6]);
+    await T.beat(0, async () => { T.say(noa, 'שׁוֹתְלִים! 🌱', 1.8); await T.wait(1.6); T.say(gp, 'וּמַשְׁקִים כָּל יוֹם 💧', 2.2); });
+    await T.beat(1, async () => {
+      T.anim(noa, 'lob'); T.say(noa, 'אוּפְּסָה... 💪', 1.4); await T.wait(1.2);
+      await T.tween(car, { y: 0.1 }, 1.4);
+      T.anim(noa, 'cheer'); T.say(gp, 'נָכִין מָרָק! 🥕', 2.4);
+    });
+  },
+
+  // פִּיצָה בְּיַחַד
+  async 'a-pizza'(T) {
+    const tbl = T.add(PROPS.table(1.4, 0.8)); tbl.position.set(0, 0, -0.4);
+    const oven = T.add(NP.oven()); oven.position.set(2.2, 0, -1);
+    const dad = T.actor('אַבָּא', { ...MAN, x: -1, z: 0.6, facing: -1.2 });
+    const tamar = T.actor('תָּמָר', { ...SISTER, height: 1.2, x: 0.6, z: 0.6, facing: -1.9 });
+    const pz = T.add(NP.pizza()); pz.position.set(0, 0.76, -0.4);
+    T.cam([0, 1.9, 3.4], [0.4, 0.8, -0.4]);
+    await T.beat(0, async () => { T.say(tamar, 'עַגְבָנִיּוֹת וּגְבִינָה! 🍅🧀', 2.6); });
+    await T.beat(1, async () => {
+      await T.tween(pz, { x: 2.2, y: 0.4, z: -0.6 }, 1); pz.visible = false; await T.wait(1.6);
+      pz.visible = true; await T.tween(pz, { x: 0, y: 0.76, z: -0.4 }, 1);
+      T.say(dad, 'בְּתֵאָבוֹן! 😋', 2.4); T.anim(tamar, 'cheer');
+    });
+  },
+
+  // הַתֹּף שֶׁל נָדָב
+  async 'a-drum'(T) {
+    const nadav = T.actor('נָדָב', { ...KID_SMALL, height: 1.25, x: 0, z: 0.6, facing: -Math.PI / 2 });
+    const sis = T.actor('אֲחוֹתוֹ', { ...SISTER, height: 1.0, x: -1.8, z: -0.6, facing: 0 });
+    const mom = T.actor('אִמָּא', { ...MOM, x: 2, z: -1, facing: Math.PI });
+    const d = T.add(NP.drum()); d.position.set(0, 0, 0.1);
+    T.cam([0, 1.7, 4], [0, 0.6, -0.2]);
+    await T.beat(0, async () => { for (let i = 0; i < 3; i++) { T.anim(nadav, 'kick'); T.say(nadav, 'בּוּם! 🥁', 0.6); await T.wait(0.7); } });
+    await T.beat(1, async () => {
+      T.say(sis, 'אוּאָה... 😫', 1.6); await T.wait(1.4);
+      T.say(mom, 'שֶׁקֶט! 🤫', 1.8); await T.wait(1.6);
+      T.say(nadav, 'בּוּם... בּוּם... 🤫', 2.4);
+    });
+  },
+
+  // הַמִּטְרִיָּה
+  async 'a-umbrella'(T) {
+    T.rain(true);
+    const michal = T.actor('מִיכַל', { ...SISTER, height: 1.25, x: -3, z: 0.6, facing: 0 });
+    const friend = T.actor('חָבֵר', { ...KID_SMALL, height: 1.25, x: 2, z: 0.4, facing: Math.PI });
+    const um = T.add(NP.umbrella('#e53935')); T.hold(um, michal); um.userData.holdY = 1.7;
+    T.cam([0, 1.8, 5], [0, 1, 0]);
+    await T.beat(0, async () => { T.say(michal, 'יֵשׁ לִי מִטְרִיָּה ☂️', 2.2); });
+    await T.beat(1, async () => {
+      T.anim(friend, 'sad'); await T.walk(michal, 1.2, 0.5, 1.6);
+      T.say(michal, 'בּוֹא, יֵשׁ מָקוֹם! 😊', 2.4); await T.wait(1.6);
+      um.userData.holdY = 1.75; T.anim(friend, 'cheer');
+    });
+  },
+
+  // הָרַכֶּבֶת שֶׁל סָבָא
+  async 'a-train'(T) {
+    const track = T.add(NP.track()); track.position.set(0, 0, -0.6);
+    const tr = T.add(NP.train()); tr.position.set(1.1, 0, -0.6);
+    const gp = T.actor('סָבָא', { ...GRANDPA, x: -1.8, z: 0.6, facing: -0.8 });
+    const ori = T.actor('אוֹרִי', { ...KID_SMALL, height: 1.2, x: 1.6, z: 0.8, facing: -2.2 });
+    T.cam([0, 2.4, 3.6], [0, 0.2, -0.6]);
+    await T.beat(0, async () => { for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; tr.position.set(Math.cos(a) * 1.1, 0, -0.6 + Math.sin(a) * 1.1); tr.rotation.y = -a - Math.PI / 2; await T.wait(0.08); } });
+    await T.beat(1, async () => {
+      T.say(ori, 'טוּ טוּ! 🚂', 1.8); await T.wait(1.4);
+      for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; tr.position.set(Math.cos(a) * 1.1, 0, -0.6 + Math.sin(a) * 1.1); tr.rotation.y = -a - Math.PI / 2; await T.wait(0.06); }
+      T.say(gp, 'פַּעַם זֶה הָיָה שֶׁלִּי 😊', 2.6);
+    });
+  },
+
+  // כְּלַבְלַב חָדָשׁ
+  async 'a-puppy'(T) {
+    const dana = T.actor('דָּנָה', { ...DANA, height: 1.25, x: 0, z: 0.8, facing: -Math.PI / 2 });
+    const pup = T.add(PROPS.dog('#8a5a2b', '#1e88e5')); pup.scale.setScalar(0.7); pup.position.set(3, 0, -0.6);
+    T.cam([0, 1.6, 3.8], [0.4, 0.5, -0.2]);
+    await T.beat(0, async () => { await T.tween(pup, { x: 0.3, z: -0.2 }, 1.6); T.anim(dana, 'cheer'); T.say(dana, 'כְּלַבְלַב! 🐶', 2); });
+    await T.beat(1, async () => {
+      T.say(dana, 'קוֹרְאִים לְךָ שׁוֹקוֹ 🍫', 2.4); await T.wait(2);
+      for (let i = 0; i < 3; i++) { await T.tween(pup, { y: 0.15 }, 0.15); await T.tween(pup, { y: 0 }, 0.15); }
+      T.anim(dana, 'cheer'); T.say(dana, 'חַחַ, זֶה מְדַגְדֵּג! 😂', 2.4);
+    });
+  },
+
+  // בָּלוֹן אָדֹם
+  async 'a-balloon'(T) {
+    const st = T.add(PROPS.stand('יָרִיד 🎪', '#e53935')); st.position.set(0, 0, -3);
+    const ido = T.actor('עִדּוֹ', { ...KID_SMALL, height: 1.2, x: -0.6, z: 0.4, facing: -Math.PI / 2 });
+    const dad = T.actor('אַבָּא', { ...MAN, x: 0.8, z: 0.2, facing: -2.2 });
+    const b = T.add(NP.balloon('#e53935')); T.hold(b, ido); b.userData.holdY = 2.0;
+    T.cam([0, 1.8, 4.4], [0, 1.4, -0.6]);
+    await T.beat(0, async () => { T.anim(ido, 'cheer'); T.say(ido, 'בָּלוֹן! 🎈', 1.8); });
+    await T.beat(1, async () => {
+      T.hold(b, null); await T.tween(b, { y: 7, x: 2 }, 3);
+      T.say(ido, 'שָׁלוֹם, בָּלוֹן! 👋', 2.4); T.anim(ido, 'lob');
+    });
+  },
+
+  // סֵפֶר מֵהַסִּפְרִיָּה
+  async 'a-book'(T) {
+    const ella = T.actor('אֵלָה', { ...SISTER, height: 1.15, x: 0, z: 0.6, facing: -Math.PI / 2 });
+    const mom = T.actor('אִמָּא', { ...MOM, x: 1.2, z: 0.6, facing: Math.PI });
+    const bk = T.add(NP.book('#1e88e5')); T.hold(bk, ella); bk.userData.holdY = 0.9;
+    T.cam([0, 1.6, 3.6], [0.4, 0.9, 0]);
+    await T.beat(0, async () => { T.anim(ella, 'cheer'); T.say(ella, 'סֵפֶר עַל דֻּבִּים! 🧸', 2.4); });
+    await T.beat(1, async () => {
+      T.night(true); T.lampAt(0.6, 1.6, 1.2);
+      T.face(ella, 1.2, 0.6); T.say(mom, 'הָיֹה הָיָה דֻּב... 📖', 2.4); await T.wait(2);
+      T.say(ella, 'עוֹד פַּעַם! 😊', 1.6); await T.wait(1.6);
+      T.anim(ella, 'sad'); T.say(ella, '😴 זzz...', 2.6);
+    });
+  },
+};
