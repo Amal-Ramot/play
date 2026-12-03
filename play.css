@@ -277,3 +277,30 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 #r-screen .r-text, #r-screen .r-text *, #r-screen .r-q, #r-screen .r-opt, #r-screen .r-opt * { font-family: 'Rubik', 'Noto Sans Hebrew', sans-serif !important; }
 #r-screen.nikud .r-text, #r-screen.nikud .r-text *, #r-screen.nikud .r-q, #r-screen.nikud .r-opt, #r-screen.nikud .r-opt * { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif !important; }
 #r-screen .r-opt .r-letter { font-family: 'Rubik', sans-serif !important; }
+
+/* 👆 בוחרים תמונה */
+.v-hows { display: flex; width: 100%; margin: 2px 0 8px; }
+.v-hows button { flex: 1; font-size: 16px; padding: 8px 4px; }
+.p-win { width: min(720px, calc(100% - 20px)); max-height: calc(100vh - 20px); overflow-y: auto; text-align: center; }
+.p-top { display: flex; align-items: center; gap: 10px; font: 700 14px Rubik, sans-serif; color: #666; }
+.p-top #p-part { flex: 1; text-align: left; }
+.p-q { margin-top: 4px; font: 700 18px 'Noto Sans Hebrew', Rubik, sans-serif !important; color: #33405f; }
+.p-wordrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.p-word { font: 900 54px/1.1 Rubik, sans-serif !important; color: var(--pen); }
+.p-wordrow button { width: 50px; height: 50px; font-size: 24px; background: #fff3c4; border: 2.5px solid var(--ink); border-radius: 50%; }
+.p-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.p-opt { padding: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 rgba(0,0,0,.25); }
+.p-opt canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+.p-opt:hover:not(:disabled) { background: #fff3c4; }
+.p-opt.good { background: #dff5e7; border-color: #1f8a4c; box-shadow: 0 0 0 4px #7ee08a; }
+.p-opt.bad { background: #ffe0e0; border-color: #c62828; opacity: .6; }
+.p-opt:disabled { cursor: default; }
+.p-msg { min-height: 46px; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; font: 700 20px 'Noto Sans Hebrew', Rubik, sans-serif !important; color: #7a3b00; }
+.p-msg * { font-family: inherit; }
+.p-ok { color: #1f8a4c; font-size: 24px; }
+.p-next { width: auto; margin: 0; padding: 8px 24px; font-size: 20px; }
+.p-end { grid-column: 1 / -1; font: 700 18px 'Noto Sans Hebrew', Rubik, sans-serif !important; }
+.p-end .big { width: auto; display: inline-block; padding: 10px 30px; }
+.p-end .link { display: block; margin: 8px auto; }
+@media (max-width: 700px) { .p-word { font-size: 40px; } .p-opts { gap: 8px; } }
+#p-say.hidden, #p-slow.hidden, .p-q.hidden { display: none; }

@@ -317,8 +317,13 @@
 <div id="v-menu" class="screen hidden">
   <div class="panel win menu-win v-menu-win">
     <h1 class="logo small"><span class="l1">אוצר מילים</span><span class="l2">מהספר 📚</span></h1>
-    <p class="tagline">בחרי חלק: קודם לומדים את המילים עם קול 🔊, ואז משחקים בחצר.</p>
+    <p class="tagline">בחרי איך לתרגל, ואז בחרי חלק:</p>
+    <div class="seg v-hows">
+      <button data-vhow="pick" type="button">👆 בוחרים תמונה</button>
+      <button data-vhow="yard" type="button">🎮 לומדים ומשחקים בחצר</button>
+    </div>
     <button id="v-letters" type="button" class="m-mode v-review"><span class="em">🔠</span><b>אוֹתִיּוֹת לַמִּבְחָן</b><small dir="ltr">Aa Bb Gg Dd Nn Ee Tt Ii</small></button>
+    <button id="v-all" type="button" class="m-mode v-review"><span class="em">📋</span><b>כָּל הַמִּלִּים – אַף מִלָּה לֹא נִשְׁאֶרֶת בַּחוּץ</b><small>73 מִלִּים, כָּל מִלָּה פַּעַם אַחַת</small></button>
     <button id="v-review" type="button" class="m-mode v-review"><span class="em">🧠</span><b>חזרה על המילים הקשות</b><small></small></button>
     <div id="v-parts" class="v-parts"></div>
     <button id="v-back" class="link back" type="button">◀ חזרה</button>
@@ -349,6 +354,16 @@
   <div class="m-help">לוֹחֲצִים עַל שֶׁלֶט – הַדְּמוּת לוֹקַחַת אוֹתוֹ · לוֹחֲצִים עַל הָעִגּוּל הַיָּרֹק – שָׂמָה אוֹתוֹ שָׁם</div>
   <button id="v-done" class="m-btn" type="button">בָּדְקוּ ✓</button>
   <button id="v-next" class="m-btn hidden" type="button">הַבָּא ▶</button>
+</div>
+
+<div id="p-screen" class="screen hidden">
+  <div class="panel win p-win">
+    <div class="p-top"><span id="p-part" dir="ltr"></span><span id="p-count"></span><button id="p-home" type="button" class="m-home" title="לכל החלקים">☰</button></div>
+    <div class="p-q">אֵיזוֹ תְּמוּנָה מַתְאִימָה לַמִּלָּה?</div>
+    <div class="p-wordrow"><div id="p-word" class="p-word" dir="ltr"></div><button id="p-say" type="button">🔊</button><button id="p-slow" type="button">🐢</button></div>
+    <div id="p-opts" class="p-opts"></div>
+    <div id="p-msg" class="p-msg"></div>
+  </div>
 </div>
 
 <div id="v-over" class="screen hidden">

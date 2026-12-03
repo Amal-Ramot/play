@@ -118,7 +118,7 @@ function recolor(card, bg) { const f = card.group.userData.face; f.material.map.
 
 // ---------- מצב ----------
 let C = null;
-const V = { active: false, phase: 'menu', words: [], list: [], i: 0, wrongs: 0, part: null, learnI: 0, task: null };
+const V = { how: store.get('how', 'pick'), active: false, phase: 'menu', words: [], list: [], i: 0, wrongs: 0, part: null, learnI: 0, task: null };
 let scene = null, held = null;
 const scores = () => store.get('vocab', {});
 function bump(w, d) { const s = scores(); s[w] = Math.max(0, Math.min(5, (s[w] || 0) + d)); store.set('vocab', s); }
@@ -134,7 +134,8 @@ export const VOCAB = {
 
 function closeAll() {
   clearScene();
-  for (const id of ['v-menu', 'v-learn', 'v-hud', 'v-over']) $(id).classList.add('hidden');
+  for (const id of ['v-menu', 'v-learn', 'v-hud', 'v-over', 'p-screen']) $(id).classList.add('hidden');
+  P = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 function clearScene() { if (scene) for (const o of scene.objs) C.R.scene.remove(o); scene = null; held = null; }
@@ -151,12 +152,19 @@ function showMenu() {
     html += `<button type="button" class="v-part${known === p.words.length ? ' done' : ''}" data-part="${p.id}"><b dir="ltr">${p.name}</b><span class="v-words" dir="ltr">${p.words.map((w) => w.w).join(', ')}</span><span class="v-know">${known}/${p.words.length} ✓</span></button>`;
   }
   $('v-parts').innerHTML = html;
+  document.querySelectorAll('[data-vhow]').forEach((x) => x.classList.toggle('on', x.dataset.vhow === V.how));
   const weak = ALL.filter((w) => (sc[w.w] || 0) < KNOW).length;
+  $('v-all').querySelector('small').textContent = `${ALL.length} מִלִּים, כָּל מִלָּה פַּעַם אַחַת`;
   $('v-review').querySelector('small').textContent = weak ? `${weak} מילים שעוד צריך לחזק` : 'כל המילים ידועות! 🎉 חזרה כללית';
 }
 function setupUI() {
-  $('v-parts').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (b) startPart(PARTS.find((p) => p.id === b.dataset.part)); });
-  $('v-review').addEventListener('click', () => startReview());
+  $('v-parts').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (!b) return; const p = PARTS.find((x) => x.id === b.dataset.part); if (V.how === 'pick') startPick(ALL.filter((w) => w.part === p.id), p); else startPart(p); });
+  $('v-all').addEventListener('click', () => (V.how === 'pick' ? startPick(ALL.slice(), { unit: 'כל המילים', name: `${ALL.length}` }) : startPlayAll()));
+  $('v-review').addEventListener('click', () => { if (V.how === 'pick') { const sc = scores(); startPick(shuffle(ALL.slice()).sort((a, b) => (sc[a.w] || 0) - (sc[b.w] || 0)).slice(0, ROUND), null); } else startReview(); });
+  document.querySelectorAll('[data-vhow]').forEach((b) => b.addEventListener('click', () => { V.how = b.dataset.vhow; store.set('how', V.how); showMenu(); }));
+  $('p-say').addEventListener('click', () => P && say(P.list[P.i].w));
+  $('p-slow').addEventListener('click', () => P && say(P.list[P.i].w, true));
+  $('p-home').addEventListener('click', showMenu);
   $('v-back').addEventListener('click', () => { closeAll(); V.active = false; $('e-menu').classList.remove('hidden'); });
   $('v-l-say').addEventListener('click', () => say(V.words[V.learnI].w));
   $('v-l-slow').addEventListener('click', () => say(V.words[V.learnI].w, true));
@@ -175,6 +183,73 @@ function setupUI() {
   $('v-other').addEventListener('click', showMenu);
 }
 
+// ---------- 👆 בוחרים תמונה: מילה למעלה, 4 תמונות – לוחצים על הנכונה ----------
+let P = null;
+function startPick(words, part) {
+  closeAll(); V.phase = 'pick'; V.part = part;
+  P = { list: shuffle(words.slice()), i: 0, wrongs: 0, firstTry: 0, part };
+  $('p-screen').classList.remove('hidden');
+  $('p-part').textContent = part ? `${part.unit} · ${part.name}` : 'חזרה על המילים הקשות';
+  showPick();
+}
+function picCanvas(it) {
+  const c = document.createElement('canvas'); c.width = 360; c.height = 260;
+  const x = c.getContext('2d'); x.fillStyle = '#fffdf3'; x.fillRect(0, 0, 360, 260);
+  drawPic(x, 360, 260, it, true);
+  return c;
+}
+function showPick() {
+  const it = P.list[P.i];
+  P.wrongNow = 0;
+  $('p-count').textContent = `${P.i + 1}/${P.list.length}`;
+  $('p-say').classList.remove('hidden'); $('p-slow').classList.remove('hidden'); document.querySelector('.p-q').classList.remove('hidden');
+  $('p-word').textContent = it.w;
+  $('p-msg').innerHTML = '';
+  const box = $('p-opts'); box.innerHTML = '';
+  for (const o of shuffle([it, ...distractors(it, 3)])) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'p-opt';
+    b.appendChild(picCanvas(o));
+    b.addEventListener('click', () => pickAnswer(b, o, it));
+    box.appendChild(b);
+  }
+  setTimeout(() => say(it.w), 200);
+}
+function pickAnswer(btn, o, it) {
+  if (btn.disabled || !P) return;
+  if (o.w !== it.w) {
+    btn.classList.add('bad'); btn.disabled = true;
+    P.wrongs++; P.wrongNow++;
+    if (P.wrongNow === 1) bump(it.w, -1);
+    C.SFX.sfxBuzz();
+    $('p-msg').innerHTML = `זֹאת <b dir="ltr">${o.w}</b> – ${o.he}. נַסִּי שׁוּב 🙂`;
+    return;
+  }
+  if (P.wrongNow === 0) { P.firstTry++; bump(it.w, +1); }
+  btn.classList.add('good');
+  $('p-opts').querySelectorAll('.p-opt').forEach((b) => { b.disabled = true; });
+  C.SFX.sfxBounce(0.5); say(it.w);
+  const last = P.i + 1 >= P.list.length;
+  $('p-msg').innerHTML = `<b class="p-ok">✔ <span dir="ltr">${it.w}</span> = ${it.he}</b> <button id="p-next" type="button" class="big p-next">${last ? 'סִיּוּם ✓' : 'הַבָּא ▶'}</button>`;
+  $('p-next').addEventListener('click', () => { P.i++; if (P.i < P.list.length) showPick(); else pickEnd(); });
+}
+function pickEnd() {
+  const st = P.wrongs === 0 ? 3 : P.wrongs <= 3 ? 2 : 1;
+  const sc = scores(), ws = P.list;
+  const weak = ws.filter((w) => (sc[w.w] || 0) < KNOW).map((w) => w.w);
+  const part = P.part;
+  $('p-msg').innerHTML = '';
+  $('p-word').textContent = 'Well done! 🎉';
+  $('p-say').classList.add('hidden'); $('p-slow').classList.add('hidden'); document.querySelector('.p-q').classList.add('hidden');
+  $('p-opts').innerHTML = `<div class="p-end"><div class="over-stars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>
+    <p>בְּחַרְתְּ נָכוֹן בַּפַּעַם הָרִאשׁוֹנָה ${P.firstTry} מִתּוֹךְ ${ws.length}</p>
+    <p class="v-over-weak">${weak.length ? 'עוֹד לְתַרְגֵּל: <span dir="ltr">' + weak.join(', ') + '</span>' : 'כָּל הַמִּלִּים יְדוּעוֹת! 🎉'}</p>
+    <button id="p-again" type="button" class="big">עוֹד סִבּוּב ▶</button>
+    <button id="p-menu" type="button" class="link">לְכָל הַחֲלָקִים</button></div>`;
+  C.SFX.sfxCheer(true);
+  $('p-again').addEventListener('click', () => startPick(ws, part));
+  $('p-menu').addEventListener('click', showMenu);
+}
+
 // ---------- 1) לומדים ----------
 function startPart(p) {
   V.part = p; V.words = ALL.filter((w) => w.part === p.id); V.learnI = 0;
@@ -182,6 +257,8 @@ function startPart(p) {
   $('v-learn').classList.remove('hidden');
   showLearn();
 }
+// כל המילים במשחק בחצר: לומדים קודם את כולן
+function startPlayAll() { V.part = null; V.words = ALL.slice(); V.learnI = 0; closeAll(); V.phase = 'learn'; $('v-learn').classList.remove('hidden'); showLearn(); }
 function startReview() {
   V.part = null;
   const sc = scores();
@@ -428,4 +505,4 @@ function camera(core, vt, aspect) {
   return { pos: look.clone().add(new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(dist)), look, speed: 2.5 };
 }
 
-window.__vocab = { startLetters, V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
+window.__vocab = { startPick, get P() { return P; }, startLetters, V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
