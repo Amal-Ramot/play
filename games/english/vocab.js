@@ -120,8 +120,24 @@ function recolor(card, bg) { const f = card.group.userData.face; f.material.map.
 let C = null;
 const V = { how: store.get('how', 'pick'), active: false, phase: 'menu', words: [], list: [], i: 0, wrongs: 0, part: null, learnI: 0, task: null };
 let scene = null, held = null;
-const scores = () => store.get('vocab', {});
-function bump(w, d) { const s = scores(); s[w] = Math.max(0, Math.min(5, (s[w] || 0) + d)); store.set('vocab', s); }
+// ---------- מעקב: לכל מילה – כמה פעמים תרגלה (a), כמה טעויות (e), כמה נכונות ברצף (s), מתי לאחרונה (t) ----------
+// "שולטת" = 3 תשובות נכונות ברצף בניסיון הראשון. טעות מאפסת את הרצף.
+const stats = () => store.get('vstat', {});
+const scores = () => { const st = stats(), old = store.get('vocab', {}), out = {}; for (const w of ALL) out[w.w] = st[w.w] ? st[w.w].s : Math.min(old[w.w] || 0, KNOW - 1); return out; };
+function bump(w, d) {
+  const all = stats(), x = all[w] || { a: 0, e: 0, s: 0, t: 0 };
+  x.a++; x.t = Date.now();
+  if (d > 0) x.s = Math.min(9, x.s + 1); else { x.e++; x.s = 0; }
+  all[w] = x; store.set('vstat', all);
+}
+export function statusOf(w) {
+  const x = stats()[w];
+  if (!x || !x.a) return 'new';
+  if (x.s >= KNOW) return 'master';
+  if (x.e >= 2 && x.e / x.a >= 0.3) return 'hard';
+  return 'learning';
+}
+const STATUS = { new: ['⚪', 'עוֹד לֹא תֻּרְגְּלָה'], learning: ['🟡', 'בַּתַּהֲלִיךְ'], hard: ['🔴', 'מִתְקַשָּׁה'], master: ['✅', 'שׁוֹלֶטֶת'] };
 
 export const VOCAB = {
   get active() { return V.active; },
@@ -134,7 +150,7 @@ export const VOCAB = {
 
 function closeAll() {
   clearScene();
-  for (const id of ['v-menu', 'v-learn', 'v-hud', 'v-over', 'p-screen']) $(id).classList.add('hidden');
+  for (const id of ['v-menu', 'v-learn', 'v-hud', 'v-over', 'p-screen', 'v-track']) $(id).classList.add('hidden');
   P = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
@@ -155,12 +171,15 @@ function showMenu() {
   document.querySelectorAll('[data-vhow]').forEach((x) => x.classList.toggle('on', x.dataset.vhow === V.how));
   const weak = ALL.filter((w) => (sc[w.w] || 0) < KNOW).length;
   $('v-all').querySelector('small').textContent = `${ALL.length} מִלִּים, כָּל מִלָּה פַּעַם אַחַת`;
-  $('v-review').querySelector('small').textContent = weak ? `${weak} מילים שעוד צריך לחזק` : 'כל המילים ידועות! 🎉 חזרה כללית';
+  { const c = { hard: 0, learning: 0, master: 0 }; for (const w of ALL) { const k = statusOf(w.w); if (k in c) c[k]++; } $('v-review').querySelector('small').textContent = c.hard + c.learning ? `🔴 ${c.hard} מִתְקַשָּׁה · 🟡 ${c.learning} בַּתַּהֲלִיךְ · ✅ ${c.master} שׁוֹלֶטֶת` : `✅ ${c.master} מִלִּים בִּשְׁלִיטָה`; }
 }
 function setupUI() {
   $('v-parts').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (!b) return; const p = PARTS.find((x) => x.id === b.dataset.part); if (V.how === 'pick') startPick(ALL.filter((w) => w.part === p.id), p); else startPart(p); });
   $('v-all').addEventListener('click', () => (V.how === 'pick' ? startPick(ALL.slice(), { unit: 'כל המילים', name: `${ALL.length}` }) : startPlayAll()));
-  $('v-review').addEventListener('click', () => { if (V.how === 'pick') { const sc = scores(); startPick(shuffle(ALL.slice()).sort((a, b) => (sc[a.w] || 0) - (sc[b.w] || 0)).slice(0, ROUND), null); } else startReview(); });
+  $('v-review').addEventListener('click', () => (V.how === 'pick' ? startMastery() : startReview()));
+  $('v-trackbtn').addEventListener('click', showTrack);
+  $('t-back').addEventListener('click', showMenu);
+  $('t-practice').addEventListener('click', startMastery);
   document.querySelectorAll('[data-vhow]').forEach((b) => b.addEventListener('click', () => { V.how = b.dataset.vhow; store.set('how', V.how); showMenu(); }));
   $('p-say').addEventListener('click', () => P && say(P.list[P.i].w));
   $('p-slow').addEventListener('click', () => P && say(P.list[P.i].w, true));
@@ -185,11 +204,11 @@ function setupUI() {
 
 // ---------- 👆 בוחרים תמונה: מילה למעלה, 4 תמונות – לוחצים על הנכונה ----------
 let P = null;
-function startPick(words, part) {
+function startPick(words, part, master = false) {
   closeAll(); V.phase = 'pick'; V.part = part;
-  P = { list: shuffle(words.slice()), i: 0, wrongs: 0, firstTry: 0, part };
+  P = { list: master ? words.slice() : shuffle(words.slice()), i: 0, wrongs: 0, firstTry: 0, part, master, need: master ? Object.fromEntries(words.map((w) => [w.w, 2])) : null, words: words.slice() };
   $('p-screen').classList.remove('hidden');
-  $('p-part').textContent = part ? `${part.unit} · ${part.name}` : 'חזרה על המילים הקשות';
+  $('p-part').textContent = master ? '🧠 חזרה עד שליטה' : part ? `${part.unit} · ${part.name}` : 'חזרה על המילים הקשות';
   showPick();
 }
 function picCanvas(it) {
@@ -207,24 +226,33 @@ function showPick() {
   $('p-msg').innerHTML = '';
   const box = $('p-opts'); box.innerHTML = '';
   for (const o of shuffle([it, ...distractors(it, 3)])) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'p-opt';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'p-opt'; b.dataset.w = o.w;
     b.appendChild(picCanvas(o));
     b.addEventListener('click', () => pickAnswer(b, o, it));
     box.appendChild(b);
   }
-  setTimeout(() => say(it.w), 200);
+  // לא משמיעים מעצמנו – רק כשלוחצים על 🔊
 }
 function pickAnswer(btn, o, it) {
   if (btn.disabled || !P) return;
   if (o.w !== it.w) {
     btn.classList.add('bad'); btn.disabled = true;
     P.wrongs++; P.wrongNow++;
-    if (P.wrongNow === 1) bump(it.w, -1);
+    if (P.wrongNow === 1) {
+      bump(it.w, -1);
+      // המילה תחזור שוב בהמשך הסבב, עד שתענה נכון בפעם הראשונה
+      P.list.splice(Math.min(P.list.length, P.i + 3), 0, it);
+      if (P.need) P.need[it.w] = 2;
+    }
     C.SFX.sfxBuzz();
     $('p-msg').innerHTML = `זֹאת <b dir="ltr">${o.w}</b> – ${o.he}. נַסִּי שׁוּב 🙂`;
     return;
   }
-  if (P.wrongNow === 0) { P.firstTry++; bump(it.w, +1); }
+  if (P.wrongNow === 0) {
+    P.firstTry++; bump(it.w, +1);
+    // בחזרה עד שליטה: כל מילה צריכה 2 תשובות נכונות ברצף בסבב; עד אז היא חוזרת
+    if (P.need) { P.need[it.w] = (P.need[it.w] ?? 2) - 1; if (P.need[it.w] > 0 && !P.list.slice(P.i + 1).some((x) => x.w === it.w)) P.list.splice(Math.min(P.list.length, P.i + 4), 0, it); }
+  }
   btn.classList.add('good');
   $('p-opts').querySelectorAll('.p-opt').forEach((b) => { b.disabled = true; });
   C.SFX.sfxBounce(0.5); say(it.w);
@@ -234,7 +262,7 @@ function pickAnswer(btn, o, it) {
 }
 function pickEnd() {
   const st = P.wrongs === 0 ? 3 : P.wrongs <= 3 ? 2 : 1;
-  const sc = scores(), ws = P.list;
+  const sc = scores(), ws = P.words;
   const weak = ws.filter((w) => (sc[w.w] || 0) < KNOW).map((w) => w.w);
   const part = P.part;
   $('p-msg').innerHTML = '';
@@ -243,11 +271,51 @@ function pickEnd() {
   $('p-opts').innerHTML = `<div class="p-end"><div class="over-stars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</div>
     <p>בְּחַרְתְּ נָכוֹן בַּפַּעַם הָרִאשׁוֹנָה ${P.firstTry} מִתּוֹךְ ${ws.length}</p>
     <p class="v-over-weak">${weak.length ? 'עוֹד לְתַרְגֵּל: <span dir="ltr">' + weak.join(', ') + '</span>' : 'כָּל הַמִּלִּים יְדוּעוֹת! 🎉'}</p>
-    <button id="p-again" type="button" class="big">עוֹד סִבּוּב ▶</button>
+    ${P.master ? `<p>${hardWords().length ? 'נִשְׁאֲרוּ עוֹד ' + hardWords().length + ' מִלִּים לְחִזּוּק' : 'אֵין יוֹתֵר מִלִּים קָשׁוֹת! 🏆'}</p>` : ''}
+    <button id="p-again" type="button" class="big">${P.master ? 'עוֹד סִבּוּב חִזּוּק ▶' : 'עוֹד סִבּוּב ▶'}</button>
+    <button id="p-track" type="button" class="link">📊 מַעֲקָב הִתְקַדְּמוּת</button>
     <button id="p-menu" type="button" class="link">לְכָל הַחֲלָקִים</button></div>`;
   C.SFX.sfxCheer(true);
-  $('p-again').addEventListener('click', () => startPick(ws, part));
+  const wasMaster = P.master;
+  $('p-again').addEventListener('click', () => (wasMaster ? startMastery() : startPick(ws, part)));
+  $('p-track').addEventListener('click', showTrack);
   $('p-menu').addEventListener('click', showMenu);
+}
+
+// 🧠 חזרה עד שליטה: קודם המילים שהיא מתקשה בהן, אחר כך אלה שבתהליך (עד 10 מילים בכל פעם)
+function hardWords() {
+  const st = stats();
+  const rank = (w) => ({ hard: 0, learning: 1, new: 2, master: 3 }[statusOf(w.w)]);
+  return ALL.filter((w) => statusOf(w.w) === 'hard' || statusOf(w.w) === 'learning')
+    .sort((a, b) => rank(a) - rank(b) || (st[b.w]?.e || 0) - (st[a.w]?.e || 0));
+}
+function startMastery() {
+  const ws = hardWords().slice(0, 10);
+  if (!ws.length) { C.message('אֵין מִלִּים קָשׁוֹת כָּרֶגַע! 🎉 תַּרְגְּלִי חֵלֶק חָדָשׁ', 3000); return; }
+  startPick(shuffle(ws), null, true);
+}
+
+// ---------- 📊 מעקב התקדמות ----------
+function showTrack() {
+  closeAll(); V.phase = 'track';
+  $('v-track').classList.remove('hidden');
+  const st = stats();
+  const cnt = { new: 0, learning: 0, hard: 0, master: 0 };
+  for (const w of ALL) cnt[statusOf(w.w)]++;
+  $('t-sum').innerHTML = ['master', 'learning', 'hard', 'new'].map((k) => `<span class="t-chip t-${k}">${STATUS[k][0]} ${STATUS[k][1]}: <b>${cnt[k]}</b></span>`).join('');
+  let html = '', lastUnit = '';
+  for (const p of PARTS) {
+    if (p.unit !== lastUnit) { html += `<div class="v-unit" dir="ltr">${p.unit}</div>`; lastUnit = p.unit; }
+    html += `<div class="t-part"><b dir="ltr">${p.name}</b><div class="t-words">` + p.words.map((w) => {
+      const k = statusOf(w.w), x = st[w.w];
+      const info = x && x.a ? `${x.e} טָעֻיּוֹת · ${x.a} פְּעָמִים` : '';
+      return `<span class="t-w t-${k}" title="${info}"><span dir="ltr">${w.w}</span> <small>${STATUS[k][0]}${x && x.e ? ' ' + x.e + '✗' : ''}</small></span>`;
+    }).join('') + '</div></div>';
+  }
+  $('t-list').innerHTML = html;
+  const n = hardWords().length;
+  $('t-practice').textContent = n ? `🧠 לְתַרְגֵּל עַכְשָׁו ${Math.min(n, 10)} מִלִּים קָשׁוֹת ▶` : 'אֵין מִלִּים קָשׁוֹת כָּרֶגַע 🎉';
+  $('t-practice').disabled = !n;
 }
 
 // ---------- 1) לומדים ----------
@@ -276,7 +344,7 @@ function showLearn() {
   $('v-l-count').textContent = `${V.learnI + 1}/${V.words.length}`;
   $('v-l-part').textContent = V.part ? `${V.part.unit} · ${V.part.name}` : '';
   $('v-l-next').textContent = V.learnI < V.words.length - 1 ? 'הַבָּא ▶' : '🎮 בּוֹאִי נְשַׂחֵק!';
-  setTimeout(() => say(it.w), 150);
+  // לא משמיעים מעצמנו – רק כשלוחצים על 🔊
 }
 
 // ---------- 2) משחקים ----------
@@ -384,7 +452,6 @@ function showTask() {
     $('v-res').classList.add('hidden');
     $('v-done').classList.remove('hidden'); $('v-next').classList.add('hidden');
     $('v-count').textContent = `${V.i + 1}/${V.list.length}`;
-    if (t.listen) setTimeout(() => say(t.sayText), 300);
     return;
   }
   $('v-kind').textContent = t.kind === 'listen' ? '👂 הַקְשִׁיבִי – אֵיזוֹ תְּמוּנָה? סַחְבִי אוֹתָהּ לָעִגּוּל' : t.kind === 'read' ? '📖 קִרְאִי – אֵיזוֹ תְּמוּנָה? סַחְבִי אוֹתָהּ לָעִגּוּל' : '🖼️ מָה כָּתוּב? סַחְבִי אֶת הַמִּלָּה הַנְּכוֹנָה לָעִגּוּל';
@@ -396,7 +463,6 @@ function showTask() {
   $('v-res').classList.add('hidden');
   $('v-done').classList.remove('hidden'); $('v-next').classList.add('hidden');
   $('v-count').textContent = `${V.i + 1}/${V.list.length}`;
-  if (t.kind === 'listen') setTimeout(() => say(t.it.w), 300);
 }
 function pick(e, list) {
   const hits = C.rayFrom(e).intersectObjects(list, true);
@@ -505,4 +571,4 @@ function camera(core, vt, aspect) {
   return { pos: look.clone().add(new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(dist)), look, speed: 2.5 };
 }
 
-window.__vocab = { startPick, get P() { return P; }, startLetters, V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
+window.__vocab = { startMastery, showTrack, statusOf, stats, startPick, get P() { return P; }, startLetters, V, get scene() { return scene; }, take, drop, check, next, startPart, PARTS, say, scores }; // לבדיקות
