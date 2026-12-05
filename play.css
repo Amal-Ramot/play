@@ -102,7 +102,7 @@ body.nikud #story-lbl { font-family: 'Noto Sans Hebrew', 'Rubik', sans-serif; }
 .pr-text span { font-size: 14px; color: #444; }
 #pr-go { flex: none; padding: 10px 20px; font: 900 20px 'Rubik', sans-serif; color: #fff; background: var(--pink); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 #pr-go:disabled { background: #a49f93; cursor: default; }
-@media (max-width: 700px) { .hub-help { display: none; } }
+@media (max-width: 700px) { .hub-help { display: none; } #btn-music .m-lbl { display: none; } }
 
 /* ===================== הסרט ===================== */
 #scene-ui { position: fixed; inset: 0; z-index: 14; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: max(10px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); }

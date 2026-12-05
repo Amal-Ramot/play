@@ -298,6 +298,9 @@ function setupInput() {
   $('ch-next').addEventListener('click', () => stepChoice(1));  // ‹ (משמאל) – הבאה
   $('ch-ok').addEventListener('click', confirmChoice);
   $('btn-char').addEventListener('click', () => chooseCharacter(charIdx));
+  const musicLabel = () => { const on = SFX.musicOn(); $('btn-music').innerHTML = on ? '🎵<span class="m-lbl"> מוזיקה: פועלת</span>' : '🔇<span class="m-lbl"> מוזיקה: כבויה</span>'; $('btn-music').title = on ? 'לכבות את המוזיקה' : 'להפעיל את המוזיקה'; };
+  musicLabel();
+  $('btn-music').addEventListener('click', () => { SFX.initAudio(); SFX.setMusicPref(!SFX.musicOn()); musicLabel(); });
   $('pr-go').addEventListener('click', () => { if (promptFor) enterGame(promptFor.g); });
 }
 

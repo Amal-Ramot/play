@@ -2,6 +2,12 @@
 let ctx = null;
 let master = null;
 export let muted = false;
+// המוזיקה אפשר לכבות מהחצר – ההעדפה נשמרת במכשיר
+let musicPref = true, sceneMusic = true;
+try { musicPref = localStorage.getItem('stanga-music') !== 'off'; } catch {}
+export const musicOn = () => musicPref;
+function applyMusic() { if (amb && amb.music) amb.music.gain.value = musicPref && sceneMusic ? 0.16 : 0; }
+export function setMusicPref(on) { musicPref = on; try { localStorage.setItem('stanga-music', on ? 'on' : 'off'); } catch {} applyMusic(); }
 
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -111,7 +117,7 @@ export function startAmbience() {
   // מוזיקה – "רדיו מהמרפסת": מסונן ורחוק
   const radioLP = ctx.createBiquadFilter(); radioLP.type = 'lowpass'; radioLP.frequency.value = 2600;
   const radioHP = ctx.createBiquadFilter(); radioHP.type = 'highpass'; radioHP.frequency.value = 180;
-  amb.music.gain.value = 0.16;
+  applyMusic();
   amb.music.connect(radioHP).connect(radioLP).connect(master);
   // רעש רקע עירוני
   const hum = ctx.createBufferSource(); hum.buffer = noiseBuffer(4); hum.loop = true;
@@ -128,7 +134,7 @@ export function startAmbience() {
   loop(() => { if (Math.random() < 0.6) honk(); }, 20, 45);
   startMusic();
 }
-export function setMusic(on) { if (amb) amb.music.gain.value = on ? 0.16 : 0; }
+export function setMusic(on) { sceneMusic = on; applyMusic(); }
 
 function pan(node, p) {
   if (!ctx.createStereoPanner) return node;
